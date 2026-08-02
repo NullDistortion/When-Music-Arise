@@ -20,7 +20,7 @@ class MainView(ctk.CTk):
             self.iconbitmap(ruta_icono)
 
         self.vista_activa = None
-        self.tema_actual = PROVEEDOR_TEMAS["Windows Classic"] 
+        self.tema_actual = PROVEEDOR_TEMAS["Light"] 
 
         self.barra_superior = ctk.CTkFrame(self, height=60, corner_radius=0)
         self.barra_superior.pack(fill="x", side="top")
@@ -42,7 +42,7 @@ class MainView(ctk.CTk):
 
     def inyectar_estilos(self, nombre_tema: str):
         ctk.set_appearance_mode("Dark") 
-        self.tema_actual = PROVEEDOR_TEMAS.get(nombre_tema, PROVEEDOR_TEMAS["Windows Classic"])
+        self.tema_actual = PROVEEDOR_TEMAS.get(nombre_tema, PROVEEDOR_TEMAS["Light"])
         self.configure(fg_color=self.tema_actual["fg_color"])
         self._aplicar_color_recursivo(self, self.tema_actual)
 

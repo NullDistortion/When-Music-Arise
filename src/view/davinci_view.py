@@ -5,7 +5,7 @@ from src.utils.theme_provider import PROVEEDOR_TEMAS
 class DavinciView(ctk.CTkToplevel):
     def __init__(self, master):
         super().__init__(master)
-        self.title("Estilos Visuales (Artist)")
+        self.title("Estilos Visuales")
         self.geometry("400x200") # Tamaño reducido ya que quitamos opciones
         self.grab_set()
 

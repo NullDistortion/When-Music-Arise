@@ -14,7 +14,12 @@ class MotherView(ctk.CTkFrame):
         self.combo_calidad.pack(pady=10)
 
         self.var_auto_picard = ctk.BooleanVar(value=False)
-        self.check_auto_picard = ctk.CTkCheckBox(self, text="Cargar automáticamente en Picard al finalizar", variable=self.var_auto_picard)
+        self.check_auto_picard = ctk.CTkCheckBox(
+            self, 
+            text="Cargar automáticamente en Picard al finalizar", 
+            variable=self.var_auto_picard,
+            text_color=("black", "grey") 
+        )
         self.check_auto_picard.pack(pady=10)
 
         frame_botones = ctk.CTkFrame(self, fg_color="transparent")
