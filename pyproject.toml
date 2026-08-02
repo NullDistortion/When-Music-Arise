@@ -1,0 +1,14 @@
+[project]
+name = "when-music-arise"
+version = "0.1.0-alpha"
+description = "Descargador de música con integración con MusicBrainz Picard"
+requires-python = ">=3.10"
+dependencies = [
+    "customtkinter>=5.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-mock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

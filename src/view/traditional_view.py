@@ -14,3 +14,10 @@ class TraditionalView(MotherView):
         self.caja_logs.insert("end", mensaje + "\n")
         self.caja_logs.see("end")
         self.caja_logs.configure(state="disabled")
+
+    def restaurar_logs(self, logs: list):
+        self.caja_logs.configure(state="normal")
+        self.caja_logs.delete("1.0", "end")
+        self.caja_logs.insert("end", "".join(logs))
+        self.caja_logs.see("end")
+        self.caja_logs.configure(state="disabled")

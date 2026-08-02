@@ -1,31 +1,18 @@
 import customtkinter as ctk
 from customtkinter import filedialog
 import sys
-import os
-import tkinter as tk
-from src.utils.path_helper import obtener_ruta_absoluta
+
+from src.utils.icon_helper import aplicar_icono
+
 
 class UtilsView(ctk.CTkToplevel):
     def __init__(self, master):
         super().__init__(master)
         self.title("Configuración de Rutas (Traveller)")
-        self.geometry("600x250")
-        self.grab_set() 
-
-        if sys.platform == "win32":
-            ruta_icono = obtener_ruta_absoluta(os.path.join("assets", "imgs", "logo.ico"))
-            if os.path.exists(ruta_icono):
-                self.after(200, lambda: self.iconbitmap(ruta_icono))
-        else:
-            ruta_icono = obtener_ruta_absoluta(os.path.join("assets", "imgs", "logo.png"))
-            if os.path.exists(ruta_icono):
-                try:
-                    img = tk.PhotoImage(file=ruta_icono)
-                    self.after(200, lambda: self.iconphoto(False, img))
-                except Exception:
-                    pass
-            
-        self.lbl_descarga = ctk.CTkLabel(self, text="Directorio de Descarga:", font=("Arial", 12, "bold"))
+        self.geometry("600x320")
+        self.grab_set()
+        aplicar_icono(self)
+        self.lbl_descarga = ctk.CTkLabel(self, text="Carpeta de descarga:", font=("Arial", 12, "bold"))
         self.lbl_descarga.pack(anchor="w", padx=20, pady=(15, 5))
         
         fila_descarga = ctk.CTkFrame(self, fg_color="transparent")

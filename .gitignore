@@ -1,3 +1,9 @@
 When Music Arise/
 When Music Arise - Linux/
 venv/
+bin/
+basement/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log

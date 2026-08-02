@@ -1,9 +1,16 @@
+import logging
+import tkinter.messagebox as messagebox
+
 import customtkinter as ctk
-import os
+
 from .traditional_view import TraditionalView
 from .modern_view import ModernView
-from src.utils.theme_provider import PROVEEDOR_TEMAS
-from src.utils.path_helper import obtener_ruta_absoluta
+from src.utils.theme_provider import TEMAS
+from src.utils.constants import TEMAS_CLAROS
+from src.utils.icon_helper import aplicar_icono
+
+logger = logging.getLogger(__name__)
+
 
 class MainView(ctk.CTk):
     def __init__(self):
@@ -15,12 +22,10 @@ class MainView(ctk.CTk):
         pos_y = int((self.winfo_screenheight() / 2) - (alto_ventana / 2))
         self.geometry(f"{ancho_ventana}x{alto_ventana}+{pos_x}+{pos_y}")
 
-        ruta_icono = obtener_ruta_absoluta(os.path.join("assets", "imgs", "logo.ico"))
-        if os.path.exists(ruta_icono):
-            self.iconbitmap(ruta_icono)
+        aplicar_icono(self)
 
         self.vista_activa = None
-        self.tema_actual = PROVEEDOR_TEMAS["Light"] 
+        self.tema_actual = TEMAS["Light"]
 
         self.barra_superior = ctk.CTkFrame(self, height=60, corner_radius=0)
         self.barra_superior.pack(fill="x", side="top")
@@ -41,8 +46,9 @@ class MainView(ctk.CTk):
         self.contenedor_central.pack(fill="both", expand=True, padx=20, pady=20)
 
     def inyectar_estilos(self, nombre_tema: str):
-        ctk.set_appearance_mode("Dark") 
-        self.tema_actual = PROVEEDOR_TEMAS.get(nombre_tema, PROVEEDOR_TEMAS["Light"])
+        modo = "Light" if nombre_tema in TEMAS_CLAROS else "Dark"
+        ctk.set_appearance_mode(modo)
+        self.tema_actual = TEMAS.get(nombre_tema, TEMAS["Light"])
         self.configure(fg_color=self.tema_actual["fg_color"])
         self._aplicar_color_recursivo(self, self.tema_actual)
 
@@ -82,8 +88,8 @@ class MainView(ctk.CTk):
                 )
             elif isinstance(widget, ctk.CTkProgressBar):
                 widget.configure(progress_color=tema["accent"])
-        except Exception:
-            pass
+        except Exception as error:
+            logger.debug("No se pudo aplicar color al widget %s: %s", widget, error)
 
         for hijo in widget.winfo_children():
             self._aplicar_color_recursivo(hijo, tema)
@@ -115,3 +121,6 @@ class MainView(ctk.CTk):
         self.btn_abrir_traveller.configure(state=estado)
         self.btn_abrir_artist.configure(state=estado)
         self.btn_abrir_picard.configure(state=estado)
+
+    def mostrar_advertencia(self, titulo: str, mensaje: str):
+        messagebox.showwarning(titulo, mensaje)

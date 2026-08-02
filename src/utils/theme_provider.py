@@ -1,6 +1,4 @@
-import copy
-
-THEMES_BASE = {
+TEMAS = {
     "Light": {
         "fg_color": "#f0f0f0", "text_color": "#000000", "button_color": "#e1e1e1",
         "button_hover": "#d1d1d1", "accent": "#0078d7", "text_bg": "#ffffff",
@@ -27,5 +25,3 @@ THEMES_BASE = {
         "font": ("Comic Sans MS", 12), "corner_radius": 15, "border_width": 0
     }
 }
-
-PROVEEDOR_TEMAS = copy.deepcopy(THEMES_BASE)

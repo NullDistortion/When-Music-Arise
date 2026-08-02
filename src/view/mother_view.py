@@ -1,5 +1,8 @@
 import customtkinter as ctk
 
+from src.utils.constants import CalidadAudio, VALORES_CALIDAD
+
+
 class MotherView(ctk.CTkFrame):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
@@ -10,7 +13,7 @@ class MotherView(ctk.CTkFrame):
         self.entrada_enlace = ctk.CTkEntry(self, placeholder_text="Ingresa el enlace aquí...", width=500, height=40)
         self.entrada_enlace.pack(pady=10)
 
-        self.combo_calidad = ctk.CTkComboBox(self, values=["Máxima Calidad", "Calidad Media", "Audio Rápido"], width=200)
+        self.combo_calidad = ctk.CTkComboBox(self, values=VALORES_CALIDAD, width=200)
         self.combo_calidad.pack(pady=10)
 
         self.var_auto_picard = ctk.BooleanVar(value=False)
@@ -48,7 +51,7 @@ class MotherView(ctk.CTkFrame):
     def restaurar_datos(self, datos: dict):
         self.entrada_enlace.delete(0, "end")
         self.entrada_enlace.insert(0, datos.get("enlace", ""))
-        self.combo_calidad.set(datos.get("calidad", "Máxima Calidad"))
+        self.combo_calidad.set(datos.get("calidad", CalidadAudio.MAXIMA.value))
         self.var_auto_picard.set(datos.get("auto_picard", False))
 
     def alternar_estado_controles(self, estado: str):
