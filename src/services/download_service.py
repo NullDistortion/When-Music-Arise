@@ -60,8 +60,17 @@ class ServicioDescarga:
 
         comando = [
             ruta_ytdlp, "--no-update", "-x", "--audio-format", "mp3",
-            "--output", f"{ruta_destino}/%(title)s.%(ext)s",
+            
+            # 1. Extracción inteligente de metadatos desde el título
+            "--parse-metadata", "title:%(artist)s - %(track)s",
+            
+            # 2. Formato de nombre de archivo con lógica condicional de respaldo (fallback)
+            "--output", f"{ruta_destino}/%(artist,uploader)s - %(track,title)s.%(ext)s",
+            
+            # 3. Limpieza dual de etiquetas para el título original y la pista extraída
             "--replace-in-metadata", "title", r"(?i)\s*[\(\[].*?(?:official|music|video|audio|lyric).*?[\)\]]\s*", "",
+            "--replace-in-metadata", "track", r"(?i)\s*[\(\[].*?(?:official|music|video|audio|lyric).*?[\)\]]\s*", "",
+            
             *argumentos_calidad, "--newline", enlace
         ]
 
