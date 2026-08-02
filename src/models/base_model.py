@@ -17,21 +17,11 @@ class BaseModel:
         self._directorio = Path(directorio)
         self._directorio.mkdir(parents=True, exist_ok=True)
         self._ruta = self._directorio / self._nombre_archivo
-        self._migrar_desde_basement()
 
-    def _migrar_desde_basement(self):
-        if self._ruta.exists():
-            return
-
-        ruta_legacy = Path("basement") / self._nombre_archivo
-        if not ruta_legacy.exists():
-            return
-
-        try:
-            self._ruta.write_text(ruta_legacy.read_text(encoding="utf-8"), encoding="utf-8")
-            logger.info("Migrado %s desde basement/ a %s", self._nombre_archivo, self._directorio)
-        except OSError as error:
-            logger.warning("No se pudo migrar %s: %s", self._nombre_archivo, error)
+    def establecer_directorio(self, directorio):
+        self._directorio = Path(directorio)
+        self._directorio.mkdir(parents=True, exist_ok=True)
+        self._ruta = self._directorio / self._nombre_archivo
 
     def _leer(self) -> dict:
         try:

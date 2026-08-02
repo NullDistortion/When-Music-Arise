@@ -20,6 +20,7 @@ class ControladorDescarga:
         self.estado_texto = "Esperando..."
         self.logs_acumulados = []
         self.datos_memoria = {}
+        self._progreso_pendiente = False
 
     def establecer_controlador_picard(self, controlador):
         self.controlador_picard = controlador
@@ -93,6 +94,10 @@ class ControladorDescarga:
     def despachar_mensaje_vista(self, mensaje: str):
         self.estado_texto = mensaje
         self.logs_acumulados.append(mensaje + "\n")
+        if self.vista_activa:
+            self.vista_activa.after(0, lambda: self._aplicar_mensaje_vista(mensaje))
+
+    def _aplicar_mensaje_vista(self, mensaje: str):
         if hasattr(self.vista_activa, "agregar_log"):
             self.vista_activa.agregar_log(mensaje)
         elif hasattr(self.vista_activa, "lbl_estado"):
@@ -100,8 +105,14 @@ class ControladorDescarga:
 
     def actualizar_progreso_vista(self, porcentaje: float):
         self.progreso_actual = porcentaje
+        if self.vista_activa and hasattr(self.vista_activa, "actualizar_progreso") and not self._progreso_pendiente:
+            self._progreso_pendiente = True
+            self.vista_activa.after(0, self._refrescar_progreso)
+
+    def _refrescar_progreso(self):
+        self._progreso_pendiente = False
         if hasattr(self.vista_activa, "actualizar_progreso"):
-            self.vista_activa.actualizar_progreso(porcentaje, self.estado_texto)
+            self.vista_activa.actualizar_progreso(self.progreso_actual, self.estado_texto)
 
     def _retorno_hilo_seguro(self, exito: bool, errores_detectados: list):
         if self.vista_activa:

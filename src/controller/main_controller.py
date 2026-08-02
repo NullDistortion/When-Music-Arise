@@ -20,7 +20,7 @@ class ControladorPrincipal:
             on_estilo_guardado=self.aplicar_estilo_global,
             modelo_artista=self.modelo_artista,
         )
-        self.controlador_config = ControladorConfig(self.modelo_viajero)
+        self.controlador_config = ControladorConfig(self.modelo_viajero, self.modelo_artista)
         self.controlador_descarga = ControladorDescarga(servicio_descarga, self.modelo_viajero)
 
         self.controlador_descarga.establecer_callback_topbar(self.vista_principal.alternar_estado_topbar)
