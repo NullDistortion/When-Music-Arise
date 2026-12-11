@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>WhenMusicArise.Domain</RootNamespace>
+    <AssemblyName>WhenMusicArise.Domain</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    Regla de Clean Architecture:
+    Domain no referencia ningún otro proyecto ni framework de UI.
+    Entidades, enums, value objects y contratos viven aquí (Fase 1).
+  -->
+
+</Project>

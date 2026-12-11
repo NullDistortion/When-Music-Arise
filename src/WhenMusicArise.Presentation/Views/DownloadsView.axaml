@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhenMusicArise.Presentation.ViewModels"
+             x:Class="WhenMusicArise.Presentation.Views.DownloadsView"
+             x:DataType="vm:DownloadsViewModel">
+
+  <ScrollViewer>
+    <StackPanel Margin="32"
+                MaxWidth="900"
+                Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title" Text="{Binding Title}" />
+        <TextBlock Classes="muted"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Motor en preparación" />
+          <TextBlock Classes="muted"
+                     Text="{Binding PhaseNotice}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+
+</UserControl>

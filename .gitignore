@@ -1,9 +1,76 @@
+# Carpetas locales y legacy
 When Music Arise/
 When Music Arise V2/
-venv/
-bin/
 basement/
+
+# Configuración sensible y rutas locales (C# y Python)
+settings.json
+settings.json.tmp
+config_dir.txt
+traveller.json
+artist.json
+theme.json
+manifest.json
+
+# Cookies, credenciales y variables de entorno
+*cookies*.txt
+*.cookies
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.Development.json
+appsettings.*.local.json
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Staging, descargas y binarios externos locales
+.wma_staging/
+*.part
+*.ytdl
+*.temp
+*.tmp
+yt-dlp*
+ffmpeg*
+ffprobe*
+deno*
+SHA2-256SUMS
+
+# Logs y salidas de herramientas de análisis
+*.log
+graphify-out/
+repomix-output.*
+
+# Python
+venv/
+.venv/
+env/
+bin/
 __pycache__/
 .pytest_cache/
 *.pyc
-*.log
+*.pyo
+*.pyd
+
+# .NET / Avalonia
+**/bin/
+**/obj/
+**/TestResults/
+coverage*.xml
+coverage*.json
+*.nupkg
+artifacts/
+
+# IDEs y Sistema Operativo (Windows / Linux / macOS)
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+Desktop.ini

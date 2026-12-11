@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhenMusicArise.Presentation.ViewModels"
+             x:Class="WhenMusicArise.Presentation.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+  <ScrollViewer>
+    <StackPanel Margin="32"
+                MaxWidth="900"
+                Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title" Text="Configuración" />
+        <TextBlock Classes="muted"
+                   Text="Rutas, identidad y ubicación de los archivos de configuración."
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Descargas" />
+          <TextBlock Classes="muted"
+                     Text="Carpeta donde se guardarán las canciones terminadas." />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0"
+                     Text="{Binding Settings.DownloadDirectory, Mode=TwoWay}"
+                     Watermark="Carpeta de música" />
+            <Button Grid.Column="1"
+                    Content="Examinar..."
+                    Command="{Binding BrowseDownloadDirectoryCommand}" />
+          </Grid>
+          <TextBlock Classes="muted"
+                     FontSize="12"
+                     Text="Si se deja vacía, se usará la carpeta de Música del sistema."
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Etiquetador" />
+          <TextBlock Classes="muted"
+                     Text="Herramienta que se abrirá desde la barra superior para editar metadatos."
+                     TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0"
+                     Text="{Binding Settings.TaggerExecutablePath, Mode=TwoWay}"
+                     Watermark="Ruta al ejecutable (por ejemplo, MusicBrainz Picard)" />
+            <Button Grid.Column="1"
+                    Content="Examinar..."
+                    Command="{Binding BrowseTaggerExecutableCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Identidad y saludo" />
+          <Grid ColumnDefinitions="*,Auto"
+                ColumnSpacing="16"
+                RowDefinitions="Auto,Auto"
+                RowSpacing="6">
+            <TextBlock Grid.Row="0"
+                       Grid.Column="0"
+                       FontWeight="SemiBold"
+                       Text="Nombre para mostrar" />
+            <TextBlock Grid.Row="0"
+                       Grid.Column="1"
+                       FontWeight="SemiBold"
+                       Text="Saludo de bienvenida" />
+            <TextBox Grid.Row="1"
+                     Grid.Column="0"
+                     Text="{Binding Settings.UserDisplayName, Mode=TwoWay}"
+                     Watermark="Opcional" />
+            <CheckBox Grid.Row="1"
+                      Grid.Column="1"
+                      VerticalAlignment="Center"
+                      Content="Mostrar «Bienvenido»"
+                      IsChecked="{Binding Settings.ShowWelcomeGreeting, Mode=TwoWay}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Carpeta de configuración" />
+          <TextBlock Classes="muted"
+                     Text="Al guardar en una carpeta nueva, los ajustes se migran a esa ubicación. Un valor vacío usa la carpeta predeterminada."
+                     TextWrapping="Wrap" />
+          <TextBlock Classes="muted"
+                     FontSize="12"
+                     Text="La variable de entorno WMA_CONFIG_DIR, si está definida, tiene prioridad sobre esta carpeta."
+                     TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0"
+                     Text="{Binding ConfigDirectory, Mode=TwoWay}"
+                     Watermark="Carpeta de configuración" />
+            <Button Grid.Column="1"
+                    Content="Examinar..."
+                    Command="{Binding BrowseConfigDirectoryCommand}" />
+            <Button Grid.Column="2"
+                    Content="Usar predeterminada"
+                    Command="{Binding UseDefaultConfigDirectoryCommand}" />
+          </Grid>
+          <TextBlock Classes="muted"
+                     FontSize="12"
+                     Text="{Binding DefaultConfigDirectoryHint}"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="#1E3A2F"
+              CornerRadius="8"
+              Padding="14,10"
+              IsVisible="{Binding HasStatusMessage}">
+        <TextBlock Foreground="#7EE2A8"
+                   Text="{Binding StatusMessage}"
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <Border Background="#3A1E1E"
+              CornerRadius="8"
+              Padding="14,10"
+              IsVisible="{Binding HasErrorMessage}">
+        <TextBlock Foreground="#FF9B9B"
+                   Text="{Binding ErrorMessage}"
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Classes="primary"
+                Content="Guardar cambios"
+                Command="{Binding SaveCommand}" />
+        <Button Classes="danger"
+                Content="Restablecer de fábrica"
+                Command="{Binding ResetCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+
+</UserControl>

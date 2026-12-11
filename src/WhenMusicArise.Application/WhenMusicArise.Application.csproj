@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>WhenMusicArise.Application</RootNamespace>
+    <AssemblyName>WhenMusicArise.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WhenMusicArise.Domain\WhenMusicArise.Domain.csproj" />
+  </ItemGroup>
+
+  <!--
+    Regla de Clean Architecture:
+    Application solo puede depender de Domain. Nunca de Infrastructure ni Presentation.
+  -->
+
+</Project>

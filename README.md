@@ -1,0 +1,133 @@
+# When Music Arise
+
+Descargador de música de escritorio con integración de etiquetadores (MusicBrainz Picard y alternativas).
+El proyecto se encuentra en migración desde Python/CustomTkinter hacia **C# .NET + Avalonia UI 11** con
+Clean Architecture, SOLID y MVVM.
+
+## Estado de la migración
+
+| Fase | Entregable | Estado |
+| :--- | :--- | :--- |
+| **00** | Arquitectura maestra, solución Clean Architecture, MVVM, DI y CI | ✅ Implementada |
+| **01** | Dominio, persistencia JSON y asistente de primer inicio | ✅ Implementada |
+| **02** | Motor `yt-dlp`, staging y cancelación atómica | ⏳ Pendiente |
+| **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ⏳ Pendiente |
+| **04** | Auto-actualizador de binarios con verificación SHA-256 | ⏳ Pendiente |
+| **05** | Temas WCAG, layouts y Strategy para etiquetadores | ⏳ Pendiente |
+
+La hoja de ruta completa está en [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md).
+La aplicación Python original permanece en `main.py` / `src/` como referencia funcional hasta completar la migración.
+
+## Estructura de la solución
+
+```text
+WhenMusicArise.sln
+├── Directory.Build.props              # Propiedades comunes (net11.0, nullable, analyzers)
+├── Directory.Packages.props           # Gestión centralizada de versiones NuGet
+├── src/
+│   ├── WhenMusicArise.Domain/         # Entidades, enums, value objects y contratos
+│   ├── WhenMusicArise.Application/    # Casos de uso, orquestadores y máquinas de estado
+│   ├── WhenMusicArise.Infrastructure/ # yt-dlp, ffmpeg, JSON, GitHub, auth y taggers
+│   └── WhenMusicArise.Presentation/   # Avalonia UI 11 + MVVM + composition root
+└── tests/
+    ├── WhenMusicArise.Domain.Tests/
+    ├── WhenMusicArise.Application.Tests/
+    └── WhenMusicArise.Infrastructure.Tests/
+```
+
+### Regla de dependencias
+
+```text
+Presentation ──► Application ──► Domain
+      │               ▲
+      └──► Infrastructure ──────┘
+```
+
+- `Domain` no referencia ningún otro proyecto.
+- `Application` solo referencia `Domain`.
+- `Infrastructure` implementa contratos de `Application`/`Domain`; nunca conoce `Presentation`.
+- `Presentation` es el *composition root* y es el único que registra infraestructura.
+
+Las pruebas `LayerDependencyTests` de cada proyecto verifican estas reglas en tiempo de ejecución.
+
+## Requisitos
+
+- [.NET SDK 11.0.100+](https://dotnet.microsoft.com/download) (el proyecto apunta a `net11.0`).
+- Windows, Linux o macOS para ejecutar la interfaz Avalonia.
+- Para las fases 2-5: `yt-dlp`, `ffmpeg` y `deno` (la propia app los gestionará en la Fase 4).
+
+## Compilar, probar y ejecutar
+
+```powershell
+# Restaurar y compilar
+dotnet restore WhenMusicArise.sln
+dotnet build WhenMusicArise.sln --configuration Release
+
+# Ejecutar todas las pruebas
+dotnet test WhenMusicArise.sln --configuration Release
+
+# Abrir la aplicación de escritorio
+dotnet run --project src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj
+```
+
+### Publicación autocontenida
+
+```powershell
+dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
+  --configuration Release --runtime win-x64 --self-contained true -o artifacts/win-x64
+
+dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
+  --configuration Release --runtime linux-x64 --self-contained true -o artifacts/linux-x64
+
+dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
+  --configuration Release --runtime osx-arm64 --self-contained true -o artifacts/osx-arm64
+```
+
+Los tres destinos se verifican en CI en cada cambio.
+
+Las compilaciones tratan las advertencias como errores (`TreatWarningsAsErrors`), por lo que
+`dotnet build` debe finalizar con **0 advertencias y 0 errores**.
+
+## Configuración persistente
+
+Los ajustes se guardan en `settings.json` dentro de la carpeta de configuración activa, resuelta
+con esta prioridad (paridad con `src/utils/path_helper.py`):
+
+1. Variable de entorno `WMA_CONFIG_DIR`.
+2. Archivo puntero `config_dir.txt` dentro de la carpeta estándar.
+3. Carpeta estándar del sistema:
+   - Windows: `%APPDATA%\WhenMusicArise`.
+   - Linux y macOS: `~/.config/when-music-arise`.
+
+Si el archivo no existe o contiene JSON malformado, la aplicación arranca con valores por defecto
+(carpeta de Música del sistema) sin mostrar errores crudos. En el primer inicio se abre
+automáticamente **Configuración** para revisar las rutas; al guardar con una carpeta distinta, los
+ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El restablecimiento de
+fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
+
+## Convenciones obligatorias
+
+1. **MVVM exclusivo** con `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).
+2. **Compiled Bindings** en todas las vistas: `x:DataType` es obligatorio y está forzado por
+   `AvaloniaUseCompiledBindingsByDefault`.
+3. **Asincronía** en todo I/O, propagando `CancellationToken`; los estados observables se actualizan
+   en `Dispatcher.UIThread` cuando provienen de hilos secundarios.
+4. **Rutas multiplataforma** con `Environment.SpecialFolder` y `Path.Combine`; nunca separadores `\`
+   hardcodeados.
+5. **Pruebas xUnit** para cada fase antes de avanzar; las capas se validan con pruebas de arquitectura.
+
+## Integración continua
+
+`.github/workflows/ci.yml` compila y ejecuta las pruebas en Windows, Linux y macOS para cada push
+a `main` y cada *pull request*.
+
+## Documentación
+
+| Documento | Contenido |
+| :--- | :--- |
+| [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md) | Arquitectura, reglas y hoja de ruta |
+| [`Fases/fase_1_core_persistencia_y_primer_inicio.md`](Fases/fase_1_core_persistencia_y_primer_inicio.md) | Dominio, configuración y primer inicio |
+| [`Fases/fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md`](Fases/fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md) | Descarga, staging y cancelación |
+| [`Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Fuentes múltiples y autenticación |
+| [`Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Auto-actualizador seguro |
+| [`Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas, layouts y etiquetadores |

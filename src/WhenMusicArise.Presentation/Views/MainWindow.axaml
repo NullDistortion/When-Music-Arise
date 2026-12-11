@@ -1,0 +1,93 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:WhenMusicArise.Presentation.ViewModels"
+        mc:Ignorable="d"
+        x:Class="WhenMusicArise.Presentation.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="When Music Arise"
+        Width="1080"
+        Height="720"
+        MinWidth="820"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+    <Border Grid.Row="0"
+            Padding="20,12"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24">
+
+        <StackPanel Grid.Column="0"
+                    Orientation="Horizontal"
+                    Spacing="20"
+                    VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center"
+                     FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="When Music Arise" />
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="nav"
+                    Classes.active="{Binding IsDownloadsActive}"
+                    Command="{Binding ShowDownloadsCommand}"
+                    Content="Descargas" />
+            <Button Classes="nav"
+                    Classes.active="{Binding IsSettingsActive}"
+                    Command="{Binding ShowSettingsCommand}"
+                    Content="Configuración" />
+            <Button Classes="nav"
+                    Classes.active="{Binding IsAppearanceActive}"
+                    Command="{Binding ShowAppearanceCommand}"
+                    Content="Apariencia" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center"
+                     FontWeight="SemiBold"
+                     IsVisible="{Binding IsGreetingVisible}"
+                     Text="{Binding Greeting}" />
+          <Button Classes="primary"
+                  Command="{Binding OpenTaggerCommand}"
+                  Content="Abrir Etiquetador" />
+        </StackPanel>
+
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1"
+            Padding="16,8"
+            Background="#1F6FEB"
+            IsVisible="{Binding IsNotificationVisible}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock VerticalAlignment="Center"
+                   Foreground="White"
+                   Text="{Binding NotificationMessage}"
+                   TextWrapping="Wrap" />
+        <Button Grid.Column="1"
+                Padding="8,2"
+                Background="Transparent"
+                Command="{Binding DismissNotificationCommand}"
+                Content="Cerrar"
+                Foreground="White" />
+      </Grid>
+    </Border>
+
+    <ContentControl Grid.Row="2" Content="{Binding CurrentViewModel}" />
+
+    <Border Grid.Row="3"
+            Padding="20,8"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+      <TextBlock Classes="muted"
+                 FontSize="12"
+                 Text="Fase 1 · Configuración persistente y primer inicio" />
+    </Border>
+
+  </Grid>
+
+</Window>
