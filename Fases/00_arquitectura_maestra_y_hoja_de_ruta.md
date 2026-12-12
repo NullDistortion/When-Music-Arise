@@ -141,6 +141,8 @@ Comportamiento vigente:
 - `settings.json` se guarda en la carpeta activa con nombres camelCase, enums como texto, JSON
   indentado y tolerancia a comentarios y comas finales. Incluye el formato de nombrado, la calidad
   y el formato de audio preferidos, y el modo de acceso (anónimo, navegador o `cookies.txt`).
+- `theme.json` se guarda en la misma carpeta activa con los tokens del tema, el layout y el efecto
+  cristal; un archivo ausente o corrupto usa el preset **Oscuro (Dracula)**.
 - Si el archivo no existe o está corrupto, la aplicación arranca con valores predeterminados y sin
   errores crudos. Si `DownloadDirectory` está vacío se sugiere la carpeta de Música del sistema.
 - En el primer inicio (sin `settings.json`) se abre automáticamente **Configuración** para revisar
@@ -150,7 +152,7 @@ Comportamiento vigente:
 - El restablecimiento de fábrica solicita confirmación, elimina el JSON y el puntero, y devuelve
   los valores originales.
 - La UI permite elegir carpetas y el ejecutable del etiquetador mediante `TopLevel.StorageProvider`;
-  la barra superior permite abrir el etiquetador configurado y muestra el saludo del usuario.
+  la barra superior abre la estrategia de etiquetado resuelta y muestra el saludo del usuario.
 
 ---
 
@@ -163,10 +165,10 @@ Comportamiento vigente:
 | **02** | [`fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md`](fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md) | `YtDlpEngine`, staging `.wma_staging`, cancelación del árbol de procesos, metadatos y `FileNamingFormat`. | ✅ Completada |
 | **03** | [`fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Estrategias YouTube, SoundCloud, Bandcamp, Spotify y autenticación con cookies. | ✅ Completada |
 | **04** | [`fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Actualizador de `yt-dlp`, `ffmpeg` y `deno` con verificación SHA-256. | ✅ Completada |
-| **05** | [`fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas WCAG AA, layouts adaptativos y Strategy para etiquetadores. | ⏳ Pendiente |
-| **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ⏳ Pendiente (bloqueada por 01-05) |
+| **05** | [`fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas WCAG AA, layouts adaptativos y Strategy para etiquetadores. | ✅ Completada |
+| **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ⏳ Pendiente |
 
-### Entregado en las fases 00, 01, 02, 03 y 04
+### Entregado en las fases 00, 01, 02, 03, 04 y 05
 
 - Solución con cuatro proyectos de producción y tres de pruebas, gobernada por `global.json`,
   `Directory.Build.props` y `Directory.Packages.props`.
@@ -207,10 +209,22 @@ Comportamiento vigente:
   Motor**, comprobación manual, progreso de actualización y descarga asistida de las dependencias
   externas. La ventana principal avisa de nuevas versiones con la advertencia de error 403 y una
   acción directa de instalación/actualización.
+- Tema persistente en `theme.json` con presets **Claro**, **Oscuro (Dracula)**, **Punk**, **Tecno** y
+  **Kawaii**, edición de tokens, fuente, radio, saludo y efecto cristal con vista previa inmediata y
+  aplicación en caliente mediante `DynamicResource`.
+- `WcagContrastService` calcula luminancia y ratio WCAG 2.1, advierte por debajo de `4.5:1`, corrige
+  el contraste automáticamente y elige blanco/negro para el texto de los botones.
+- Layouts **Estándar**, **Bento Grid** y **Reproductor compacto** enlazados al mismo
+  `DownloadsViewModel`, sin duplicar la lógica de descarga.
+- Contratos `IAudioTaggerStrategy`/`ITaggerStrategyResolver` e implementaciones para MusicBrainz
+  Picard, Mp3tag, Kid3 y un etiquetador integrado con TagLibSharp. La barra superior y la finalización
+  de descargas usan la estrategia resuelta, con respaldo seguro si falta el ejecutable.
+- `ThemeApplicatorService` usa `AcrylicBlur`/`Mica` con respaldo sólido y ajusta la variante Fluent
+  clara/oscura según la luminancia del fondo.
 
 ### Próximo paso
 
-La Fase 05 debe abordar los temas WCAG AA, los layouts adaptativos y las estrategias de etiquetado.
+La Fase 06 debe completar la purga de Python y cerrar definitivamente la migración.
 
 ---
 
@@ -222,13 +236,13 @@ La suite se ejecuta con:
 dotnet test WhenMusicArise.sln --configuration Release
 ```
 
-Estado verificado actual: **151 pruebas en verde** (0 errores, 0 omitidas).
+Estado verificado actual: **180 pruebas en verde** (0 errores, 0 omitidas).
 
 | Proyecto | Pruebas | Cobertura funcional |
 | :--- | :---: | :--- |
 | `WhenMusicArise.Domain.Tests` | 1 | Guarda de dependencias del dominio. |
-| `WhenMusicArise.Application.Tests` | 7 | Guarda de dependencias y 6 casos de uso de configuración. |
-| `WhenMusicArise.Infrastructure.Tests` | 143 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga, cancelación real de procesos, estrategias de fuente, autenticación, parser de Spotify, clasificación de errores, releases de GitHub, gestión de binarios e integridad SHA-256. |
+| `WhenMusicArise.Application.Tests` | 27 | Guarda de dependencias, 6 casos de uso de configuración y 20 pruebas de contraste WCAG. |
+| `WhenMusicArise.Infrastructure.Tests` | 152 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga, cancelación real de procesos, estrategias de fuente, autenticación, parser de Spotify, clasificación de errores, releases de GitHub, gestión de binarios, integridad SHA-256, temas y resolución de etiquetadores. |
 
 Reglas:
 

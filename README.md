@@ -13,7 +13,7 @@ Clean Architecture, SOLID y MVVM.
 | **02** | Motor `yt-dlp`, staging y cancelación atómica | ✅ Implementada |
 | **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ✅ Implementada |
 | **04** | Auto-actualizador de binarios con verificación SHA-256 | ✅ Implementada |
-| **05** | Temas WCAG, layouts y Strategy para etiquetadores | ⏳ Pendiente |
+| **05** | Temas WCAG, layouts y Strategy para etiquetadores | ✅ Implementada |
 | **06** | Purga de Python y cierre definitivo de la migración | ⏳ Pendiente |
 
 La hoja de ruta completa está en [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md).
@@ -108,7 +108,38 @@ automáticamente **Configuración** para revisar las rutas; al guardar con una c
 ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El restablecimiento de
 fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
 El archivo también conserva el formato de nombrado, la calidad y el formato de audio preferidos, y
-la configuración de acceso (modo, navegador y ruta de `cookies.txt`).
+la configuración de acceso (modo, navegador y ruta de `cookies.txt`). La apariencia se guarda por
+separado en `theme.json` dentro de la misma carpeta activa.
+
+## Apariencia, temas WCAG y layouts
+
+La vista **Apariencia** permite elegir los presets **Claro**, **Oscuro (Dracula)**, **Punk**,
+**Tecno** y **Kawaii**, o editar los seis tokens de color, la familia tipográfica, el radio de las
+esquinas, el efecto cristal y el saludo de bienvenida con vista previa inmediata.
+
+- Los tokens se aplican en caliente con `DynamicResource` desde `ThemeApplicatorService`; no es
+  necesario reiniciar la aplicación.
+- `WcagContrastService` calcula la luminancia relativa y el ratio de contraste WCAG 2.1. Si el texto
+  principal y el fondo quedan por debajo de `4.5:1` (AA), la vista avisa y ofrece **Corregir
+  contraste automáticamente**, que elige el blanco o negro más legible.
+- El color del texto de los botones se calcula automáticamente sobre el color principal.
+- Con el efecto cristal activo se solicita `AcrylicBlur`/`Mica` mediante `TransparencyLevelHint`; si
+  la plataforma no lo soporta, se usa un fondo sólido como respaldo.
+- El layout de Descargas puede ser **Estándar**, **Bento Grid** o **Reproductor compacto**. Las tres
+  vistas comparten el mismo `DownloadsViewModel`: solo cambia la estructura visual, nunca la lógica
+  de descarga.
+
+## Etiquetadores externos y Strategy
+
+**Configuración > Etiquetador** permite elegir entre MusicBrainz Picard, Mp3tag, Kid3 y el
+etiquetador básico integrado, indicar la ruta del ejecutable y activar la apertura automática al
+completar cada descarga. Todas las herramientas implementan `IAudioTaggerStrategy`; el resolver
+selecciona la configurada, infiere la herramienta por el nombre del ejecutable y, si la ruta no
+existe, usa el etiquetador integrado como respaldo seguro.
+
+El etiquetador integrado usa **TagLibSharp** para completar Artista, Título y Álbum a partir de los
+metadatos existentes y del nombre del archivo, sin depender de programas externos. La barra superior
+también abre la estrategia resuelta sobre la carpeta de descargas.
 
 ## Auto-actualización del motor y binarios
 

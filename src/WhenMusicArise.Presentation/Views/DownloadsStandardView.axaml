@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WhenMusicArise.Presentation.ViewModels"
+             x:Class="WhenMusicArise.Presentation.Views.DownloadsStandardView"
+             x:DataType="vm:DownloadsViewModel">
+
+  <ScrollViewer>
+    <StackPanel Margin="32"
+                MaxWidth="900"
+                Spacing="20">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title" Text="{Binding Title}" />
+        <TextBlock Classes="muted"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Classes="card">
+        <StackPanel Spacing="16">
+          <TextBlock FontSize="18"
+                     FontWeight="SemiBold"
+                     Text="Nueva descarga" />
+
+          <StackPanel Spacing="6">
+            <TextBlock FontWeight="SemiBold"
+                       Text="URL del audio, vídeo o playlist" />
+            <TextBox Text="{Binding Url, Mode=TwoWay}"
+                     Watermark="https://www.youtube.com/watch?v=..." />
+            <TextBlock Classes="muted"
+                       FontSize="12"
+                       IsVisible="{Binding HasDetectedPlatform}"
+                       Text="{Binding DetectedPlatform, StringFormat='Fuente detectada: {0}'}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <Border Background="#1E2A3A"
+                  CornerRadius="8"
+                  Padding="12,8"
+                  IsVisible="{Binding HasSourceNotice}">
+            <TextBlock Foreground="#8FC2FF"
+                       FontSize="12"
+                       Text="{Binding SourceNotice}"
+                       TextWrapping="Wrap" />
+          </Border>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <StackPanel Grid.Column="0" Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Calidad de audio" />
+              <ComboBox ItemsSource="{Binding QualityOptions}"
+                        SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:QualityOption">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="muted"
+                                 FontSize="11"
+                                 Text="{Binding Description}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Formato de salida" />
+              <ComboBox ItemsSource="{Binding OutputFormatOptions}"
+                        SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OutputFormatOption">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="muted"
+                                 FontSize="11"
+                                 Text="{Binding Description}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Spacing="6">
+            <TextBlock FontWeight="SemiBold"
+                       Text="Formato del nombre" />
+            <ComboBox ItemsSource="{Binding NamingFormatOptions}"
+                      SelectedItem="{Binding SelectedNamingFormatOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:NamingFormatOption">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock Classes="muted"
+                               FontSize="11"
+                               Text="{Binding Description}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Border Background="#3A331E"
+                    CornerRadius="8"
+                    Padding="12,8"
+                    IsVisible="{Binding IsTrackOnlySelected}">
+              <TextBlock Foreground="#F0D58C"
+                         FontSize="12"
+                         Text="Con «Canción», dos audios con el mismo título se guardarán como «Canción.mp3» y «Canción (1).mp3». Para distinguir artistas, usa «Artista - Canción»."
+                         TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary"
+                    Content="Descargar"
+                    Command="{Binding DownloadCommand}" />
+            <Button Classes="danger"
+                    Content="Cancelar"
+                    Command="{Binding CancelDownloadCommand}" />
+          </StackPanel>
+
+          <ProgressBar Maximum="100"
+                       Value="{Binding ProgressPercentage}"
+                       IsVisible="{Binding IsDownloading}" />
+
+          <TextBlock Classes="muted"
+                     Text="{Binding StatusMessage}"
+                     TextWrapping="Wrap" />
+
+          <Border Background="#3A1E1E"
+                  CornerRadius="8"
+                  Padding="14,10"
+                  IsVisible="{Binding HasError}">
+            <StackPanel Spacing="8">
+              <TextBlock Foreground="#FF9B9B"
+                         FontWeight="SemiBold"
+                         Text="{Binding ErrorMessage}"
+                         TextWrapping="Wrap" />
+              <TextBlock Foreground="#FFD08A"
+                         FontSize="12"
+                         IsVisible="{Binding HasErrorActionHint}"
+                         Text="{Binding ErrorActionHint}"
+                         TextWrapping="Wrap" />
+              <Button Classes="primary"
+                      HorizontalAlignment="Left"
+                      Content="Configurar acceso y sesiones"
+                      Command="{Binding OpenAuthenticationSettingsCommand}"
+                      IsVisible="{Binding CanConfigureAuthentication}" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="#1E3A2F"
+                  CornerRadius="8"
+                  Padding="14,10"
+                  IsVisible="{Binding HasOutputFile}">
+            <StackPanel Spacing="4">
+              <TextBlock FontWeight="SemiBold"
+                         Foreground="#7EE2A8"
+                         Text="Archivos finales" />
+              <SelectableTextBlock Foreground="#7EE2A8"
+                                   Text="{Binding OutputSummary}"
+                                   TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock FontSize="16"
+                     FontWeight="SemiBold"
+                     Text="Fuentes y requisitos del motor" />
+          <TextBlock Classes="muted"
+                     Text="YouTube, YouTube Music, SoundCloud, Bandcamp, Archive.org y Jamendo se descargan con yt-dlp. Spotify solo aporta metadatos públicos y se resuelve buscando la pista equivalente en YouTube Music, sin eludir DRM."
+                     TextWrapping="Wrap" />
+          <TextBlock Classes="muted"
+                     Text="La aplicación descarga yt-dlp automáticamente con verificación SHA-256 y usa ffmpeg para convertir a MP3. Puedes revisar versiones, instalar dependencias y buscar actualizaciones en Configuración > Estado del Motor."
+                     TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+
+</UserControl>

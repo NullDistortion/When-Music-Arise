@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IFilePickerService, StorageProviderFilePicker>();
         services.AddSingleton<IConfirmationService, ConfirmationService>();
+        services.AddSingleton<ThemeApplicatorService>();
 
         services.AddSingleton<DownloadsViewModel>();
         services.AddSingleton<SettingsViewModel>();

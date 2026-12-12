@@ -20,6 +20,8 @@ public sealed class AppSettings
 
     public string SelectedTaggerId { get; set; } = string.Empty;
 
+    public bool AutoLaunchTagger { get; set; }
+
     public string? UserDisplayName { get; set; }
 
     public bool ShowWelcomeGreeting { get; set; } = true;

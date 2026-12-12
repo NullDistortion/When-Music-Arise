@@ -9,6 +9,7 @@ using WhenMusicArise.Infrastructure.Downloads;
 using WhenMusicArise.Infrastructure.Processes;
 using WhenMusicArise.Infrastructure.Sources;
 using WhenMusicArise.Infrastructure.Sources.Spotify;
+using WhenMusicArise.Infrastructure.Tagging;
 
 namespace WhenMusicArise.Infrastructure.DependencyInjection;
 
@@ -21,6 +22,15 @@ public static class ServiceCollectionExtensions
             new JsonSettingsRepository(provider.GetRequiredService<IConfigPathResolver>()));
         services.AddSingleton<IExternalProcessLauncher, ShellExternalProcessLauncher>();
         services.AddSingleton<IExternalLinkLauncher, ShellExternalLinkLauncher>();
+
+        // Fase 5: tema persistente y estrategias de etiquetado.
+        services.AddSingleton<IThemeRepository>(provider =>
+            new JsonThemeRepository(provider.GetRequiredService<IConfigPathResolver>()));
+        services.AddSingleton<IAudioTaggerStrategy, BuiltInBasicTaggerStrategy>();
+        services.AddSingleton<IAudioTaggerStrategy, MusicBrainzPicardStrategy>();
+        services.AddSingleton<IAudioTaggerStrategy, Mp3tagStrategy>();
+        services.AddSingleton<IAudioTaggerStrategy, Kid3Strategy>();
+        services.AddSingleton<ITaggerStrategyResolver, TaggerStrategyResolver>();
 
         services.AddSingleton<IExternalProcessRunner, SystemExternalProcessRunner>();
 

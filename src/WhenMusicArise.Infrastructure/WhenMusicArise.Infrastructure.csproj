@@ -10,6 +10,10 @@
     <ProjectReference Include="..\WhenMusicArise.Domain\WhenMusicArise.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="TagLibSharp" />
+  </ItemGroup>
+
   <!--
     Regla de Clean Architecture:
     Infrastructure implementa los contratos de Application/Domain y nunca referencia Presentation.

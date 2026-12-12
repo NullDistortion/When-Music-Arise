@@ -5,27 +5,311 @@
              x:DataType="vm:AppearanceViewModel">
 
   <ScrollViewer>
-    <StackPanel Margin="32"
-                MaxWidth="900"
-                Spacing="20">
-      <StackPanel Spacing="4">
+    <Grid Margin="32"
+          MaxWidth="1120"
+          HorizontalAlignment="Center"
+          RowDefinitions="Auto,Auto"
+          ColumnDefinitions="3*,2*"
+          RowSpacing="20"
+          ColumnSpacing="24">
+
+      <StackPanel Grid.Row="0"
+                  Grid.ColumnSpan="2"
+                  Spacing="4">
         <TextBlock Classes="page-title" Text="{Binding Title}" />
         <TextBlock Classes="muted"
                    Text="{Binding Description}"
                    TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Classes="card">
+      <StackPanel Grid.Row="1"
+                  Grid.Column="0"
+                  Spacing="20">
+
+        <Border Classes="card">
+          <StackPanel Spacing="16">
+            <TextBlock FontSize="18"
+                       FontWeight="SemiBold"
+                       Text="Preset y estructura" />
+
+            <StackPanel Spacing="6">
+              <TextBlock FontWeight="SemiBold" Text="Tema predefinido" />
+              <ComboBox ItemsSource="{Binding PresetOptions}"
+                        SelectedItem="{Binding SelectedPresetOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ThemePresetOption">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock FontWeight="SemiBold" Text="Layout de Descargas" />
+              <ComboBox ItemsSource="{Binding LayoutOptions}"
+                        SelectedItem="{Binding SelectedLayoutOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LayoutOption">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="muted"
+                                 FontSize="11"
+                                 Text="{Binding Description}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="16">
+            <TextBlock FontSize="18"
+                       FontWeight="SemiBold"
+                       Text="Colores del tema" />
+            <TextBlock Classes="muted"
+                       FontSize="12"
+                       Text="Usa valores hexadecimales #RRGGBB o #RGB. La vista previa se actualiza al instante."
+                       TextWrapping="Wrap" />
+
+            <Grid ColumnDefinitions="*,*"
+                  RowDefinitions="Auto,Auto,Auto"
+                  RowSpacing="12"
+                  ColumnSpacing="12">
+              <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Fondo de ventana" />
+                <TextBox Text="{Binding WindowBackgroundHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Superficie / tarjetas" />
+                <TextBox Text="{Binding SurfaceBackgroundHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="1" Grid.Column="0" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Botón principal" />
+                <TextBox Text="{Binding PrimaryButtonHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Acento" />
+                <TextBox Text="{Binding AccentHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Texto principal" />
+                <TextBox Text="{Binding PrimaryTextHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Texto secundario" />
+                <TextBox Text="{Binding SecondaryTextHex, Mode=TwoWay}"
+                         Watermark="#RRGGBB" />
+              </StackPanel>
+            </Grid>
+
+            <Border Background="#3A1E1E"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    IsVisible="{Binding HasContrastWarning}">
+              <StackPanel Spacing="8">
+                <TextBlock Foreground="#FF9B9B"
+                           FontWeight="SemiBold"
+                           Text="Contraste bajo: el texto puede ser difícil de leer"
+                           TextWrapping="Wrap" />
+                <TextBlock Foreground="#FFD08A"
+                           FontSize="12"
+                           Text="{Binding ContrastLabel}"
+                           TextWrapping="Wrap" />
+                <Button Classes="primary"
+                        HorizontalAlignment="Left"
+                        Content="Corregir contraste automáticamente"
+                        Command="{Binding AutoFixContrastCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="#1E3A2F"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    IsVisible="{Binding !HasContrastWarning}">
+              <TextBlock Foreground="#7EE2A8"
+                         FontSize="12"
+                         Text="{Binding ContrastLabel}"
+                         TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="16">
+            <TextBlock FontSize="18"
+                       FontWeight="SemiBold"
+                       Text="Tipografía, forma y efecto" />
+
+            <Grid ColumnDefinitions="*,*"
+                  RowDefinitions="Auto,Auto"
+                  RowSpacing="12"
+                  ColumnSpacing="12">
+              <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Familia tipográfica" />
+                <TextBox Text="{Binding FontFamily, Mode=TwoWay}"
+                         Watermark="Inter" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Efecto cristal (Acrylic/Mica)" />
+                <CheckBox Content="Activar transparencia"
+                          IsChecked="{Binding EnableGlassEffect, Mode=TwoWay}" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="1"
+                          Grid.ColumnSpan="2"
+                          Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0"
+                             FontWeight="SemiBold"
+                             Text="Radio de las esquinas" />
+                  <TextBlock Grid.Column="1"
+                             Classes="muted"
+                             Text="{Binding CornerRadius, StringFormat='{}{0:0} px'}" />
+                </Grid>
+                <Slider Minimum="0"
+                        Maximum="32"
+                        TickFrequency="1"
+                        Value="{Binding CornerRadius, Mode=TwoWay}" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="16">
+            <TextBlock FontSize="18"
+                       FontWeight="SemiBold"
+                       Text="Saludo de bienvenida" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Nombre para mostrar" />
+                <TextBox Text="{Binding UserDisplayName, Mode=TwoWay}"
+                         Watermark="Opcional" />
+              </StackPanel>
+
+              <CheckBox Grid.Column="1"
+                        VerticalAlignment="Bottom"
+                        Content="Mostrar saludo"
+                        IsChecked="{Binding ShowWelcomeGreeting, Mode=TwoWay}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
         <StackPanel Spacing="10">
-          <TextBlock FontSize="18"
-                     FontWeight="SemiBold"
-                     Text="Personalización en preparación" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary"
+                    Content="Guardar apariencia"
+                    Command="{Binding SaveCommand}" />
+            <Button Content="Restaurar predeterminado"
+                    Command="{Binding RestoreDefaultThemeCommand}" />
+          </StackPanel>
+
           <TextBlock Classes="muted"
-                     Text="{Binding PhaseNotice}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Text="{Binding StatusMessage}"
+                     TextWrapping="Wrap" />
+
+          <TextBlock Foreground="#FF9B9B"
+                     IsVisible="{Binding HasErrorMessage}"
+                     Text="{Binding ErrorMessage}"
+                     TextWrapping="Wrap" />
+
+          <TextBlock Foreground="#FFD08A"
+                     IsVisible="{Binding HasThemeValidationError}"
+                     Text="{Binding ThemeValidationMessage}"
                      TextWrapping="Wrap" />
         </StackPanel>
-      </Border>
-    </StackPanel>
+      </StackPanel>
+
+      <StackPanel Grid.Row="1"
+                  Grid.Column="1"
+                  Spacing="12">
+        <TextBlock FontSize="18"
+                   FontWeight="SemiBold"
+                   Text="Vista previa" />
+        <TextBlock Classes="muted"
+                   FontSize="12"
+                   Text="Los cambios se aplican a toda la aplicación mientras editas. Pulsa «Guardar apariencia» para conservarlos."
+                   TextWrapping="Wrap" />
+
+        <Border Background="{Binding PreviewWindowBackground}"
+                CornerRadius="{Binding PreviewCornerRadius}"
+                Padding="20">
+          <StackPanel Spacing="14">
+            <TextBlock FontFamily="{Binding PreviewFontFamily}"
+                       FontSize="19"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding PreviewPrimaryText}"
+                       Text="When Music Arise" />
+            <TextBlock FontFamily="{Binding PreviewFontFamily}"
+                       FontSize="12"
+                       Foreground="{Binding PreviewSecondaryText}"
+                       Text="{Binding SelectedLayoutOption.Label, StringFormat='Layout activo: {0}'}" />
+
+            <Border Background="{Binding PreviewSurfaceBackground}"
+                    CornerRadius="{Binding PreviewCornerRadius}"
+                    Padding="16">
+              <StackPanel Spacing="10">
+                <TextBlock FontFamily="{Binding PreviewFontFamily}"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding PreviewPrimaryText}"
+                           Text="Nueva descarga" />
+                <Border Background="{Binding PreviewAccent}"
+                        CornerRadius="6"
+                        Padding="10,6">
+                  <TextBlock FontSize="11"
+                             Foreground="#101014"
+                             Text="https://youtube.com/watch?v=…" />
+                </Border>
+                <TextBlock FontFamily="{Binding PreviewFontFamily}"
+                           FontSize="12"
+                           Foreground="{Binding PreviewSecondaryText}"
+                           Text="Calidad máxima · MP3 · Artista - Canción"
+                           TextWrapping="Wrap" />
+                <Button Background="{Binding PreviewPrimaryButton}"
+                        Foreground="{Binding PreviewPrimaryButtonText}"
+                        FontFamily="{Binding PreviewFontFamily}"
+                        Content="Descargar" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock FontFamily="{Binding PreviewFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding PreviewAccent}"
+                       IsVisible="{Binding PreviewGreetingVisible}"
+                       Text="{Binding PreviewGreeting}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock FontWeight="SemiBold"
+                       Text="Contraste de botones" />
+            <TextBlock Classes="muted"
+                       FontSize="12"
+                       Text="El texto de los botones se elige automáticamente entre blanco y negro para maximizar la legibilidad sobre el color principal."
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
   </ScrollViewer>
 
 </UserControl>

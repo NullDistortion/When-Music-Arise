@@ -19,9 +19,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IConfirmationService _confirmationService;
     private readonly IBinaryManager _binaryManager;
     private readonly IExternalLinkLauncher _linkLauncher;
+    private readonly ITaggerStrategyResolver _taggerResolver;
 
     private bool _isLoaded;
     private bool _isSynchronizingAuthOptions;
+    private bool _isSynchronizingTaggerOptions;
 
     [ObservableProperty]
     private AppSettings _settings = new();
@@ -52,6 +54,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     private BrowserOption _selectedBrowserOption;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaggerAvailabilityHint))]
+    private TaggerStrategyOption _selectedTaggerOption;
 
     [ObservableProperty]
     private bool _isEngineBusy;
@@ -86,14 +92,36 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IFilePickerService filePickerService,
         IConfirmationService confirmationService,
         IBinaryManager binaryManager,
-        IExternalLinkLauncher linkLauncher)
+        IExternalLinkLauncher linkLauncher,
+        ITaggerStrategyResolver taggerResolver,
+        IEnumerable<IAudioTaggerStrategy> taggerStrategies)
     {
         _settingsService = settingsService;
         _filePickerService = filePickerService;
         _confirmationService = confirmationService;
         _binaryManager = binaryManager;
         _linkLauncher = linkLauncher;
+        _taggerResolver = taggerResolver;
         DefaultConfigDirectory = _settingsService.DefaultConfigDirectory;
+
+        TaggerStrategyOptions = taggerStrategies
+            .Where(strategy => strategy is not null)
+            .Select(strategy => new TaggerStrategyOption(
+                strategy.Id,
+                strategy.DisplayName,
+                RequiresExecutable: !string.Equals(
+                    strategy.Id,
+                    TaggerStrategyIds.BuiltIn,
+                    StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        if (TaggerStrategyOptions.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "No hay estrategias de etiquetado registradas.");
+        }
+
+        _selectedTaggerOption = TaggerStrategyOptions[0];
 
         AuthModeOptions =
         [
@@ -130,6 +158,37 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public IReadOnlyList<AuthModeOption> AuthModeOptions { get; }
 
     public IReadOnlyList<BrowserOption> BrowserOptions { get; }
+
+    public IReadOnlyList<TaggerStrategyOption> TaggerStrategyOptions { get; }
+
+    public string TaggerAvailabilityHint
+    {
+        get
+        {
+            if (SelectedTaggerOption is null)
+            {
+                return string.Empty;
+            }
+
+            if (!SelectedTaggerOption.RequiresExecutable)
+            {
+                return "No requiere instalación. Completa Artista, Título y Álbum con " +
+                       "TagLibSharp a partir de los metadatos y del nombre del archivo.";
+            }
+
+            var resolved = _taggerResolver.Resolve(
+                SelectedTaggerOption.Id,
+                Settings.TaggerExecutablePath);
+
+            return string.Equals(
+                resolved.Id,
+                SelectedTaggerOption.Id,
+                StringComparison.OrdinalIgnoreCase)
+                ? $"Se usará {resolved.DisplayName} con el ejecutable configurado."
+                : $"No se encontró el ejecutable configurado; se usará " +
+                  $"{resolved.DisplayName} como alternativa segura.";
+        }
+    }
 
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
 
@@ -444,6 +503,23 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(selected))
         {
             ReplaceSettings(settings => settings.TaggerExecutablePath = selected);
+
+            // Si el nombre del ejecutable permite inferir la herramienta, se
+            // selecciona automáticamente para reducir errores de configuración.
+            var inferred = _taggerResolver.Resolve(null, selected);
+            if (!string.Equals(inferred.Id, TaggerStrategyIds.BuiltIn, StringComparison.OrdinalIgnoreCase))
+            {
+                var option = TaggerStrategyOptions.FirstOrDefault(
+                    candidate => string.Equals(
+                        candidate.Id,
+                        inferred.Id,
+                        StringComparison.OrdinalIgnoreCase));
+
+                if (option is not null)
+                {
+                    SelectedTaggerOption = option;
+                }
+            }
         }
     }
 
@@ -481,7 +557,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ConfigDirectory = DefaultConfigDirectory;
     }
 
-    partial void OnSettingsChanged(AppSettings value) => SynchronizeAuthOptions();
+    partial void OnSettingsChanged(AppSettings value)
+    {
+        SynchronizeAuthOptions();
+        SynchronizeTaggerOptions();
+    }
+
+    partial void OnSelectedTaggerOptionChanged(TaggerStrategyOption value)
+    {
+        if (_isSynchronizingTaggerOptions || value is null)
+        {
+            return;
+        }
+
+        Settings.SelectedTaggerId = value.Id;
+        OnPropertyChanged(nameof(TaggerAvailabilityHint));
+    }
 
     partial void OnSelectedAuthModeOptionChanged(AuthModeOption value)
     {
@@ -523,6 +614,26 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             _isSynchronizingAuthOptions = false;
         }
+    }
+
+    private void SynchronizeTaggerOptions()
+    {
+        _isSynchronizingTaggerOptions = true;
+        try
+        {
+            SelectedTaggerOption = TaggerStrategyOptions.FirstOrDefault(
+                option => string.Equals(
+                    option.Id,
+                    Settings.SelectedTaggerId,
+                    StringComparison.OrdinalIgnoreCase))
+                ?? TaggerStrategyOptions[0];
+        }
+        finally
+        {
+            _isSynchronizingTaggerOptions = false;
+        }
+
+        OnPropertyChanged(nameof(TaggerAvailabilityHint));
     }
 
     private bool ValidateAuthenticationSettings()
@@ -705,6 +816,12 @@ public sealed record AuthModeOption(
 
 /// <summary>Navegador cuya sesión se reutilizará para extraer cookies.</summary>
 public sealed record BrowserOption(string Key, string Label);
+
+/// <summary>Herramienta de etiquetado disponible.</summary>
+public sealed record TaggerStrategyOption(
+    string Id,
+    string DisplayName,
+    bool RequiresExecutable);
 
 /// <summary>
 /// Fila del diagnóstico del motor con su acción de actualización o descarga

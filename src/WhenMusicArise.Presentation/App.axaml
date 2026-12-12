@@ -17,42 +17,81 @@
     </DataTemplate>
   </Application.DataTemplates>
 
+  <Application.Resources>
+    <!-- Tokens del tema predeterminado. ThemeApplicatorService los reemplaza
+         en caliente con DynamicResource. -->
+    <SolidColorBrush x:Key="WmaWindowBackgroundBrush" Color="#282A36" />
+    <SolidColorBrush x:Key="WmaSurfaceBackgroundBrush" Color="#44475A" />
+    <SolidColorBrush x:Key="WmaPrimaryButtonBrush" Color="#BD93F9" />
+    <SolidColorBrush x:Key="WmaPrimaryButtonTextBrush" Color="#13131A" />
+    <SolidColorBrush x:Key="WmaAccentBrush" Color="#FF79C6" />
+    <SolidColorBrush x:Key="WmaPrimaryTextBrush" Color="#F8F8F2" />
+    <SolidColorBrush x:Key="WmaSecondaryTextBrush" Color="#B8B8C8" />
+    <CornerRadius x:Key="WmaCornerRadius">12</CornerRadius>
+    <FontFamily x:Key="WmaFontFamily">Inter</FontFamily>
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
 
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{DynamicResource WmaWindowBackgroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaPrimaryTextBrush}" />
+      <Setter Property="FontFamily" Value="{DynamicResource WmaFontFamily}" />
+    </Style>
+
     <Style Selector="Border.card">
       <Setter Property="Padding" Value="20" />
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource WmaCornerRadius}" />
+      <Setter Property="Background" Value="{DynamicResource WmaSurfaceBackgroundBrush}" />
     </Style>
 
     <Style Selector="TextBlock.page-title">
       <Setter Property="FontSize" Value="28" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaPrimaryTextBrush}" />
     </Style>
 
     <Style Selector="TextBlock.muted">
-      <Setter Property="Opacity" Value="0.65" />
+      <Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaSecondaryTextBrush}" />
     </Style>
 
     <Style Selector="Button.nav">
       <Setter Property="Padding" Value="14,8" />
       <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaPrimaryTextBrush}" />
     </Style>
 
     <Style Selector="Button.nav.active">
-      <Setter Property="Background" Value="#1F6FEB" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{DynamicResource WmaPrimaryButtonBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaPrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WmaPrimaryButtonBrush}" />
     </Style>
 
     <Style Selector="Button.primary">
-      <Setter Property="Background" Value="#1F6FEB" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="{DynamicResource WmaPrimaryButtonBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WmaPrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WmaPrimaryButtonBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WmaPrimaryButtonBrush}" />
     </Style>
 
     <Style Selector="Button.danger">
       <Setter Property="Background" Value="#B03A2E" />
       <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#C74A3C" />
     </Style>
   </Application.Styles>
 

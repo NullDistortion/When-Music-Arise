@@ -11,13 +11,14 @@
         Height="720"
         MinWidth="820"
         MinHeight="560"
+        Background="{DynamicResource WmaWindowBackgroundBrush}"
         WindowStartupLocation="CenterScreen">
 
   <Grid RowDefinitions="Auto,Auto,*,Auto">
 
     <Border Grid.Row="0"
             Padding="20,12"
-            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            Background="{DynamicResource WmaSurfaceBackgroundBrush}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24">
 
         <StackPanel Grid.Column="0"
@@ -54,7 +55,7 @@
                      Text="{Binding Greeting}" />
           <Button Classes="primary"
                   Command="{Binding OpenTaggerCommand}"
-                  Content="Abrir Etiquetador" />
+                  Content="{Binding TaggerActionLabel}" />
         </StackPanel>
 
       </Grid>
@@ -62,11 +63,11 @@
 
     <Border Grid.Row="1"
             Padding="16,8"
-            Background="#1F6FEB"
+            Background="{DynamicResource WmaPrimaryButtonBrush}"
             IsVisible="{Binding IsNotificationVisible}">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock VerticalAlignment="Center"
-                   Foreground="White"
+                   Foreground="{DynamicResource WmaPrimaryButtonTextBrush}"
                    Text="{Binding NotificationMessage}"
                    TextWrapping="Wrap" />
         <StackPanel Grid.Column="1"
@@ -84,7 +85,7 @@
                   Background="Transparent"
                   Command="{Binding DismissNotificationCommand}"
                   Content="Cerrar"
-                  Foreground="White" />
+                  Foreground="{DynamicResource WmaPrimaryButtonTextBrush}" />
         </StackPanel>
       </Grid>
     </Border>
@@ -93,10 +94,10 @@
 
     <Border Grid.Row="3"
             Padding="20,8"
-            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            Background="{DynamicResource WmaSurfaceBackgroundBrush}">
       <TextBlock Classes="muted"
                  FontSize="12"
-                 Text="Fase 4 — Auto-actualizador de binarios con verificación SHA-256" />
+                 Text="Fase 5 — Temas WCAG, layouts intercambiables y etiquetadores Strategy" />
     </Border>
 
   </Grid>

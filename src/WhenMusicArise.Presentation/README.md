@@ -10,7 +10,11 @@ Aplicación de escritorio Avalonia UI (v11) con patrón MVVM.
   `SettingsView` con selección nativa de rutas mediante `TopLevel.StorageProvider` (Fase 1).
 - `DownloadsView` con URL, formato de nombrado persistente, progreso y comandos de descarga y
   cancelación (Fase 2).
-- Temas, estilos, converters y recursos visuales (Fase 5).
+- Temas dinámicos WCAG con presets, editor de tokens, `ThemeApplicatorService`, efecto cristal y
+  tres layouts (`Standard`, `BentoGrid`, `CompactPlayer`) enlazados al mismo `DownloadsViewModel`
+  (Fase 5).
+- `AppearanceView` con vista previa inmediata, aviso de contraste y corrección automática; selector
+  de estrategia de etiquetado y apertura del etiquetador resuelto (Fase 5).
 
 ## Reglas
 
@@ -27,4 +31,4 @@ dotnet run --project src/WhenMusicArise.Presentation/WhenMusicArise.Presentation
 ```
 
 > La ventana base se implementó en la Fase 00, la navegación con configuración persistente en la
-> Fase 1 y el flujo de descargas en la Fase 2.
+> Fase 1, el flujo de descargas en la Fase 2 y los temas, layouts y etiquetadores en la Fase 5.

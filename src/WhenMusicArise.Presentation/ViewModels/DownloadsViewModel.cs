@@ -14,6 +14,7 @@ public sealed partial class DownloadsViewModel : ViewModelBase
     private readonly IDownloadEngine _downloadEngine;
     private readonly IAppSettingsService _settingsService;
     private readonly IMediaSourceResolver _sourceResolver;
+    private readonly ITaggerStrategyResolver _taggerResolver;
     private readonly SemaphoreSlim _preferenceSaveLock = new(1, 1);
 
     private CancellationTokenSource? _downloadCancellation;
@@ -22,7 +23,8 @@ public sealed partial class DownloadsViewModel : ViewModelBase
     public DownloadsViewModel(
         IDownloadEngine downloadEngine,
         IAppSettingsService settingsService,
-        IMediaSourceResolver sourceResolver)
+        IMediaSourceResolver sourceResolver,
+        ITaggerStrategyResolver taggerResolver)
     {
         _downloadEngine = downloadEngine
             ?? throw new ArgumentNullException(nameof(downloadEngine));
@@ -30,6 +32,8 @@ public sealed partial class DownloadsViewModel : ViewModelBase
             ?? throw new ArgumentNullException(nameof(settingsService));
         _sourceResolver = sourceResolver
             ?? throw new ArgumentNullException(nameof(sourceResolver));
+        _taggerResolver = taggerResolver
+            ?? throw new ArgumentNullException(nameof(taggerResolver));
 
         NamingFormatOptions =
         [
@@ -137,12 +141,24 @@ public sealed partial class DownloadsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasOutputFile))]
     private string? _outputSummary;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStandardLayout))]
+    [NotifyPropertyChangedFor(nameof(IsBentoLayout))]
+    [NotifyPropertyChangedFor(nameof(IsCompactLayout))]
+    private AppLayoutMode _layoutMode = AppLayoutMode.Standard;
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public bool HasErrorActionHint =>
         CanConfigureAuthentication || !string.IsNullOrWhiteSpace(ErrorActionHint);
 
     public bool HasOutputFile => !string.IsNullOrWhiteSpace(OutputSummary);
+
+    public bool IsStandardLayout => LayoutMode == AppLayoutMode.Standard;
+
+    public bool IsBentoLayout => LayoutMode == AppLayoutMode.BentoGrid;
+
+    public bool IsCompactLayout => LayoutMode == AppLayoutMode.CompactPlayer;
 
     public bool IsTrackOnlySelected =>
         SelectedNamingFormatOption.Value == FileNamingFormat.TrackOnly;
@@ -204,6 +220,16 @@ public sealed partial class DownloadsViewModel : ViewModelBase
         {
             _isApplyingSettings = false;
         }
+    }
+
+    /// <summary>
+    /// Propaga el layout del tema activo. La lógica de descarga es compartida
+    /// por las tres vistas.
+    /// </summary>
+    public void ApplyTheme(ThemeDefinition theme)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        LayoutMode = theme.LayoutMode;
     }
 
     [RelayCommand(CanExecute = nameof(CanDownload))]
@@ -288,6 +314,8 @@ public sealed partial class DownloadsViewModel : ViewModelBase
                     ? "Descarga completada. El archivo está listo."
                     : $"Descarga completada. {fileCount} archivos guardados.";
                 ProgressPercentage = 100;
+
+                await TryLaunchTaggerAsync(settings, result, cancellation.Token);
             }
         }
         catch (OperationCanceledException)
@@ -370,6 +398,48 @@ public sealed partial class DownloadsViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(progress.StatusMessage))
         {
             StatusMessage = progress.StatusMessage;
+        }
+    }
+
+    private async Task TryLaunchTaggerAsync(
+        AppSettings settings,
+        DownloadResult result,
+        CancellationToken cancellationToken)
+    {
+        if (!settings.AutoLaunchTagger)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> completedFiles = result.OutputFilePaths is { Count: > 0 }
+            ? result.OutputFilePaths
+            : string.IsNullOrWhiteSpace(result.OutputFilePath)
+                ? []
+                : [result.OutputFilePath!];
+
+        try
+        {
+            var strategy = _taggerResolver.Resolve(
+                settings.SelectedTaggerId,
+                settings.TaggerExecutablePath);
+
+            await strategy.LaunchAsync(
+                settings.TaggerExecutablePath,
+                settings.DownloadDirectory,
+                completedFiles,
+                cancellationToken);
+
+            StatusMessage += $" Etiquetador: {strategy.DisplayName}.";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage += " Etiquetado cancelado.";
+        }
+        catch (Exception ex)
+        {
+            // El etiquetado es un extra: nunca convierte una descarga correcta
+            // en un fallo de la operación principal.
+            StatusMessage += $" No se pudo ejecutar el etiquetador: {ex.Message}";
         }
     }
 

@@ -224,16 +224,43 @@
                      FontWeight="SemiBold"
                      Text="Etiquetador" />
           <TextBlock Classes="muted"
-                     Text="Herramienta que se abrirá desde la barra superior para editar metadatos."
+                     Text="Herramienta que se abrirá desde la barra superior o al terminar cada descarga. Si el ejecutable externo no existe, la app usa el etiquetador integrado como respaldo seguro."
                      TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox Grid.Column="0"
-                     Text="{Binding Settings.TaggerExecutablePath, Mode=TwoWay}"
-                     Watermark="Ruta al ejecutable (por ejemplo, MusicBrainz Picard)" />
-            <Button Grid.Column="1"
-                    Content="Examinar..."
-                    Command="{Binding BrowseTaggerExecutableCommand}" />
-          </Grid>
+
+          <StackPanel Spacing="6">
+            <TextBlock FontWeight="SemiBold"
+                       Text="Estrategia de etiquetado" />
+            <ComboBox ItemsSource="{Binding TaggerStrategyOptions}"
+                      SelectedItem="{Binding SelectedTaggerOption, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TaggerStrategyOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="muted"
+                       FontSize="12"
+                       Text="{Binding TaggerAvailabilityHint}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <StackPanel Spacing="6"
+                      IsVisible="{Binding SelectedTaggerOption.RequiresExecutable}">
+            <TextBlock FontWeight="SemiBold"
+                       Text="Ruta del ejecutable" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Grid.Column="0"
+                       Text="{Binding Settings.TaggerExecutablePath, Mode=TwoWay}"
+                       Watermark="Ruta a Picard, Mp3tag o Kid3" />
+              <Button Grid.Column="1"
+                      Content="Examinar..."
+                      Command="{Binding BrowseTaggerExecutableCommand}" />
+            </Grid>
+          </StackPanel>
+
+          <CheckBox Content="Abrir el etiquetador al completar cada descarga"
+                    IsChecked="{Binding Settings.AutoLaunchTagger, Mode=TwoWay}" />
         </StackPanel>
       </Border>
 

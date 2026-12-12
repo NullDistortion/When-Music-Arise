@@ -58,6 +58,55 @@ Permite integrar múltiples herramientas externas sin modificar `DownloadOrchest
 ---
 
 ## 5. Criterios de Aceptación
-- [ ] El usuario puede elegir un preset o personalizar fondo, botones, acentos, fuente, layout y saludo de bienvenida con vista previa inmediata.
-- [ ] El sistema advierte y permite corregir combinaciones de colores con bajo contraste.
-- [ ] MusicBrainz Picard y etiquetadores alternativos operan bajo `IAudioTaggerStrategy` sin acoplamiento en los controladores de descarga.
+- [x] El usuario puede elegir un preset o personalizar fondo, botones, acentos, fuente, layout y saludo de bienvenida con vista previa inmediata.
+- [x] El sistema advierte y permite corregir combinaciones de colores con bajo contraste.
+- [x] MusicBrainz Picard y etiquetadores alternativos operan bajo `IAudioTaggerStrategy` sin acoplamiento en los controladores de descarga.
+
+---
+
+## 6. Implementación Entregada
+
+**Estado: ✅ Completada.**
+
+### Dominio y aplicación
+- `ThemeDefinition`, `AppLayoutMode` y `IThemeRepository` para los tokens semánticos persistidos en
+  `theme.json`.
+- `WcagContrastService` con luminancia relativa WCAG 2.1, ratio de contraste, umbral AA `4.5:1`,
+  detección de combinaciones ilegibles y elección automática de blanco/negro para texto y botones.
+- `HexColor`, `ThemePresetCatalog` (`Claro`, `Oscuro (Dracula)`, `Punk`, `Tecno`, `Kawaii`) y
+  `ThemeNormalizer` para validar colores, radio, fuente y layout al cargar o editar.
+- `IAudioTaggerStrategy`, `ITaggerStrategyResolver` y `TaggerStrategyIds` como contratos estables.
+
+### Infraestructura
+- `JsonThemeRepository`: lectura tolerante y escritura atómica de `theme.json` en la carpeta de
+  configuración activa; un archivo ausente o corrupto devuelve el preset `Oscuro (Dracula)`.
+- `MusicBrainzPicardStrategy`, `Mp3tagStrategy` y `Kid3Strategy` lanzan procesos desacoplados con
+  argumentos construidos sin concatenar cadenas y validación previa del ejecutable.
+- `BuiltInBasicTaggerStrategy` usa TagLibSharp para completar Artista, Título y Álbum desde los
+  metadatos existentes y el nombre del archivo, sin dependencias externas.
+- `TaggerStrategyResolver` selecciona la estrategia configurada, infiere la herramienta por el nombre
+  del ejecutable y recurre al etiquetador integrado cuando la ruta no existe.
+
+### Interfaz
+- **Apariencia** incluye selector de preset, edición hexadecimal de los seis tokens, familia
+  tipográfica, radio, efecto cristal, selector de layout y edición del saludo con vista previa
+  inmediata.
+- Aviso de contraste bajo en tiempo real con la acción **Corregir contraste automáticamente**.
+- `ThemeApplicatorService` actualiza `Application.Resources` y las ventanas con `DynamicResource`,
+  ajusta la variante Fluent clara/oscura y usa `TransparencyLevelHint` `AcrylicBlur`/`Mica` con
+  respaldo sólido `None`.
+- Descargas ofrece tres estructuras intercambiables (`Standard`, `BentoGrid`, `CompactPlayer`)
+  enlazadas al mismo `DownloadsViewModel`, por lo que la lógica de descarga no se duplica.
+- **Configuración > Etiquetador** permite elegir la estrategia, la ruta del ejecutable y la apertura
+  automática al completar una descarga. La barra superior abre el etiquetador resuelto por Strategy.
+
+### Verificación
+- `WcagContrastServiceTests`: blanco/negro `21:1`, colores idénticos `1:1`, simetría, detección de
+  combinaciones ilegibles, elección blanco/negro y valores hexadecimales inválidos.
+- `TaggerStrategyResolverTests`: selección por configuración, inferencia por nombre de ejecutable,
+  respaldo seguro al etiquetador integrado y configuración vacía o desconocida.
+- `JsonThemeRepositoryTests`: round-trip de tokens, valores predeterminados, JSON corrupto y
+  normalización de colores/radio inválidos.
+- `dotnet build WhenMusicArise.sln --configuration Release`: 0 advertencias, 0 errores.
+- `dotnet test WhenMusicArise.sln --configuration Release --no-build`: **180 pruebas en verde**
+  (Domain 1, Application 27, Infrastructure 152).

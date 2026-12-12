@@ -2,21 +2,24 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using WhenMusicArise.Application.Processes;
 using WhenMusicArise.Application.Settings;
 using WhenMusicArise.Domain.Contracts;
 using WhenMusicArise.Domain.Entities;
 using WhenMusicArise.Domain.Enums;
 using WhenMusicArise.Presentation.Messages;
+using WhenMusicArise.Presentation.Services;
 
 namespace WhenMusicArise.Presentation.ViewModels;
 
 public sealed partial class MainWindowViewModel : ViewModelBase,
     IRecipient<SettingsSavedMessage>,
-    IRecipient<OpenSettingsMessage>
+    IRecipient<OpenSettingsMessage>,
+    IRecipient<ThemePreviewMessage>
 {
     private readonly IAppSettingsService _settingsService;
-    private readonly IExternalProcessLauncher _processLauncher;
+    private readonly IThemeRepository _themeRepository;
+    private readonly ITaggerStrategyResolver _taggerResolver;
+    private readonly ThemeApplicatorService _themeApplicator;
     private readonly IBinaryManager _binaryManager;
 
     private bool _initialized;
@@ -46,16 +49,23 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
     [ObservableProperty]
     private bool _isUpdatingEngine;
 
+    [ObservableProperty]
+    private string _taggerActionLabel = "Etiquetar carpeta";
+
     public MainWindowViewModel(
         IAppSettingsService settingsService,
-        IExternalProcessLauncher processLauncher,
+        IThemeRepository themeRepository,
+        ITaggerStrategyResolver taggerResolver,
+        ThemeApplicatorService themeApplicator,
         IBinaryManager binaryManager,
         DownloadsViewModel downloadsViewModel,
         SettingsViewModel settingsViewModel,
         AppearanceViewModel appearanceViewModel)
     {
         _settingsService = settingsService;
-        _processLauncher = processLauncher;
+        _themeRepository = themeRepository;
+        _taggerResolver = taggerResolver;
+        _themeApplicator = themeApplicator;
         _binaryManager = binaryManager;
 
         Downloads = downloadsViewModel;
@@ -92,6 +102,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
 
         try
         {
+            var theme = await _themeRepository.LoadAsync(cancellationToken);
+            _themeApplicator.Apply(theme);
+            Downloads.ApplyTheme(theme);
+
             var hasSavedSettings = await _settingsService.HasSavedSettingsAsync(cancellationToken);
             var settings = await _settingsService.LoadAsync(cancellationToken);
             ApplySettings(settings);
@@ -127,7 +141,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
     }
 
     [RelayCommand]
-    private void ShowAppearance() => CurrentViewModel = Appearance;
+    private async Task ShowAppearanceAsync(CancellationToken cancellationToken)
+    {
+        await Appearance.LoadAsync(cancellationToken);
+        CurrentViewModel = Appearance;
+    }
 
     [RelayCommand]
     private async Task UpdateEngineAsync(CancellationToken cancellationToken)
@@ -193,19 +211,32 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
         {
             var settings = await _settingsService.LoadAsync(cancellationToken);
 
-            if (string.IsNullOrWhiteSpace(settings.TaggerExecutablePath))
+            if (string.IsNullOrWhiteSpace(settings.DownloadDirectory))
             {
                 await Settings.LoadAsync(cancellationToken);
-                Settings.ShowInfo("Configura la ruta del etiquetador para poder abrirlo.");
+                Settings.ShowInfo(
+                    "Configura la carpeta de descarga antes de abrir el etiquetador.");
                 CurrentViewModel = Settings;
                 return;
             }
 
-            await _processLauncher.LaunchAsync(
-                settings.TaggerExecutablePath,
-                cancellationToken: cancellationToken);
+            var strategy = _taggerResolver.Resolve(
+                settings.SelectedTaggerId,
+                settings.TaggerExecutablePath);
 
-            ShowNotification("Etiquetador iniciado.");
+            await strategy.LaunchAsync(
+                settings.TaggerExecutablePath,
+                settings.DownloadDirectory,
+                [],
+                cancellationToken);
+
+            ShowNotification(
+                string.Equals(
+                    strategy.Id,
+                    TaggerStrategyIds.BuiltIn,
+                    StringComparison.OrdinalIgnoreCase)
+                    ? "Etiquetado básico completado en la carpeta de descargas."
+                    : $"Etiquetador «{strategy.DisplayName}» iniciado sobre la carpeta de descargas.");
         }
         catch (OperationCanceledException)
         {
@@ -288,10 +319,37 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
         }
     }
 
+    public void Receive(ThemePreviewMessage message)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Downloads.ApplyTheme(message.Theme);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => Downloads.ApplyTheme(message.Theme));
+        }
+    }
+
     private void ApplySettings(AppSettings settings)
     {
         ApplyGreeting(settings);
+        ApplyTaggerActionLabel(settings);
         Downloads.ApplySettings(settings);
+    }
+
+    private void ApplyTaggerActionLabel(AppSettings settings)
+    {
+        var strategy = _taggerResolver.Resolve(
+            settings.SelectedTaggerId,
+            settings.TaggerExecutablePath);
+
+        TaggerActionLabel = string.Equals(
+            strategy.Id,
+            TaggerStrategyIds.BuiltIn,
+            StringComparison.OrdinalIgnoreCase)
+            ? "Etiquetar carpeta"
+            : "Abrir Etiquetador";
     }
 
     private void ApplyGreeting(AppSettings settings)
