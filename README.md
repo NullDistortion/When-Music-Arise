@@ -1,10 +1,9 @@
 # When Music Arise
 
 Descargador de música de escritorio con integración de etiquetadores (MusicBrainz Picard y alternativas).
-El proyecto se encuentra en migración desde Python/CustomTkinter hacia **C# .NET + Avalonia UI 11** con
-Clean Architecture, SOLID y MVVM.
+Aplicación nativa **C# .NET 11 + Avalonia UI 11** con Clean Architecture, SOLID y MVVM.
 
-## Estado de la migración
+## Estado del proyecto
 
 | Fase | Entregable | Estado |
 | :--- | :--- | :--- |
@@ -14,10 +13,10 @@ Clean Architecture, SOLID y MVVM.
 | **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ✅ Implementada |
 | **04** | Auto-actualizador de binarios con verificación SHA-256 | ✅ Implementada |
 | **05** | Temas WCAG, layouts y Strategy para etiquetadores | ✅ Implementada |
-| **06** | Purga de Python y cierre definitivo de la migración | ⏳ Pendiente |
+| **06** | Purga del código heredado y cierre definitivo de la migración | ✅ Implementada |
 
 La hoja de ruta completa está en [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md).
-La aplicación Python original permanece en `main.py` / `src/` como referencia funcional hasta completar la migración.
+El repositorio es 100 % nativo en C#: no contiene código heredado ni dependencias de otro lenguaje.
 
 ## Estructura de la solución
 
@@ -89,12 +88,13 @@ dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.cspro
 Los tres destinos se verifican en CI en cada cambio.
 
 Las compilaciones tratan las advertencias como errores (`TreatWarningsAsErrors`), por lo que
-`dotnet build` debe finalizar con **0 advertencias y 0 errores**.
+`dotnet build` debe finalizar con **0 advertencias y 0 errores**. La suite suma **180 pruebas**
+(Domain 1, Application 27, Infrastructure 152) y debe quedar en verde en cada cambio.
 
 ## Configuración persistente
 
 Los ajustes se guardan en `settings.json` dentro de la carpeta de configuración activa, resuelta
-con esta prioridad (paridad con `src/utils/path_helper.py`):
+con esta prioridad:
 
 1. Variable de entorno `WMA_CONFIG_DIR`.
 2. Archivo puntero `config_dir.txt` dentro de la carpeta estándar.
@@ -247,4 +247,4 @@ a `main` y cada *pull request*.
 | [`Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Fuentes múltiples y autenticación |
 | [`Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Auto-actualizador seguro |
 | [`Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas, layouts y etiquetadores |
-| [`Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md`](Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga de Python y cierre de la migración |
+| [`Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md`](Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga del código heredado y cierre de la migración |

@@ -1,14 +1,7 @@
-# Carpetas locales y legacy
-When Music Arise/
-When Music Arise V2/
-basement/
-
-# Configuración sensible y rutas locales (C# y Python)
+# Configuración sensible y rutas locales (C#)
 settings.json
 settings.json.tmp
 config_dir.txt
-traveller.json
-artist.json
 theme.json
 manifest.json
 
@@ -42,17 +35,6 @@ SHA2-256SUMS
 *.log
 graphify-out/
 repomix-output.*
-
-# Python
-venv/
-.venv/
-env/
-bin/
-__pycache__/
-.pytest_cache/
-*.pyc
-*.pyo
-*.pyd
 
 # .NET / Avalonia
 **/bin/

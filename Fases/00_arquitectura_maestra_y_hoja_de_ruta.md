@@ -4,15 +4,15 @@
 
 When Music Arise es un descargador de música de escritorio con integración de etiquetadores
 (MusicBrainz Picard y alternativas). Este documento define la arquitectura, las reglas de diseño,
-el stack técnico y la hoja de ruta de la migración definitiva desde Python/CustomTkinter hacia
+el stack técnico y la hoja de ruta de la aplicación definitiva en
 **C# (.NET 11) + Avalonia UI 11**.
 
 El objetivo es mantener una aplicación de escritorio multiplataforma (Windows, Linux y macOS),
 completamente desacoplada de la interfaz gráfica, con inyección de dependencias nativa, validación
 estricta en tiempo de compilación y cero rutas o secretos quemados.
 
-La aplicación Python original (`main.py`, `src/` y `tests/`) permanece en el repositorio como
-referencia funcional hasta completar la Fase 06.
+El repositorio es 100 % nativo en C#: la Fase 06 eliminó el código Python heredado, sus
+dependencias y sus pruebas.
 
 ---
 
@@ -30,18 +30,21 @@ When-Music-Arise/
 │   ├── WhenMusicArise.Application/     # Casos de uso y orquestación
 │   │   ├── DependencyInjection/        # AddApplication()
 │   │   ├── Processes/                  # IExternalProcessLauncher
-│   │   └── Settings/                   # IAppSettingsService, AppSettingsService
+│   │   ├── Settings/                   # IAppSettingsService, AppSettingsService
+│   │   └── Theming/                    # WCAG, presets y normalización de temas
 │   ├── WhenMusicArise.Infrastructure/  # Implementaciones concretas
 │   │   ├── Authentication/            # Estrategias anónima, navegador y cookies.txt
-│   │   ├── Configuration/              # SystemConfigPathResolver, JsonSettingsRepository
+│   │   ├── Binaries/                   # Releases de GitHub, SHA-256 y manifest
+│   │   ├── Configuration/              # SystemConfigPathResolver, JsonSettingsRepository, JsonThemeRepository
 │   │   ├── Downloads/                  # YtDlpEngine, argumentos, parser, staging y clasificador
 │   │   ├── DependencyInjection/        # AddInfrastructure()
 │   │   ├── Processes/                  # Runner redirigido, ProcessTreeKiller y lanzador de escritorio
-│   │   └── Sources/                    # Estrategias por plataforma, resolver y puente de Spotify
+│   │   ├── Sources/                    # Estrategias por plataforma, resolver y puente de Spotify
+│   │   └── Tagging/                    # Picard, Mp3tag, Kid3, TagLibSharp y resolver
 │   └── WhenMusicArise.Presentation/    # Avalonia UI 11 + MVVM (composition root)
 │       ├── DependencyInjection/        # AddPresentation()
-│       ├── Messages/                   # SettingsSavedMessage, OpenSettingsMessage
-│       ├── Services/                   # Selectores de archivos/carpetas y confirmaciones
+│       ├── Messages/                   # SettingsSavedMessage, ThemePreviewMessage, ...
+│       ├── Services/                   # ThemeApplicatorService, selectores y confirmaciones
 │       ├── ViewModels/                 # MainWindow, Downloads, Settings, Appearance, ConfirmationDialog
 │       └── Views/                      # Vistas .axaml y code-behind mínimo
 ├── tests/
@@ -55,8 +58,8 @@ When-Music-Arise/
 └── README.md
 ```
 
-> El código legacy de Python (`main.py`, `src/controller`, `src/models`, `src/services`,
-> `src/utils`, `src/view` y `tests/test_*.py`) se elimina en la Fase 06.
+> La Fase 06 completó la purga del código legacy de Python; este árbol refleja únicamente la
+> solución C#.
 
 ---
 
@@ -166,9 +169,9 @@ Comportamiento vigente:
 | **03** | [`fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Estrategias YouTube, SoundCloud, Bandcamp, Spotify y autenticación con cookies. | ✅ Completada |
 | **04** | [`fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Actualizador de `yt-dlp`, `ffmpeg` y `deno` con verificación SHA-256. | ✅ Completada |
 | **05** | [`fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas WCAG AA, layouts adaptativos y Strategy para etiquetadores. | ✅ Completada |
-| **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ⏳ Pendiente |
+| **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ✅ Completada |
 
-### Entregado en las fases 00, 01, 02, 03, 04 y 05
+### Entregado en las fases 00, 01, 02, 03, 04, 05 y 06
 
 - Solución con cuatro proyectos de producción y tres de pruebas, gobernada por `global.json`,
   `Directory.Build.props` y `Directory.Packages.props`.
@@ -221,10 +224,15 @@ Comportamiento vigente:
   de descargas usan la estrategia resuelta, con respaldo seguro si falta el ejecutable.
 - `ThemeApplicatorService` usa `AcrylicBlur`/`Mica` con respaldo sólido y ajusta la variante Fluent
   clara/oscura según la luminancia del fondo.
+- Purga completa del código Python (`main.py`, `src/controller`, `src/models`, `src/services`,
+  `src/utils`, `src/view`, pruebas de `pytest`, `pyproject.toml`, `venv`, cachés y compilaciones
+  legacy). `.gitignore` conserva únicamente reglas de .NET/Avalonia, binarios externos, staging y
+  secretos.
 
-### Próximo paso
+### Cierre de la migración
 
-La Fase 06 debe completar la purga de Python y cerrar definitivamente la migración.
+Las fases 00 a 06 están completas. El repositorio es 100 % C# y la compilación limpia junto con las
+180 pruebas en verde habilitan el etiquetado de la release `v3.0.0`.
 
 ---
 
@@ -272,4 +280,5 @@ Como `TreatWarningsAsErrors` está activo, cualquier advertencia rompe la compil
 - Documentar cada fase en `Fases/` antes de implementarla y actualizar su estado al terminarla.
 - No introducir secretos, `settings.json`, cookies, binarios descargados ni staging en el control de
   versiones; `.gitignore` ya cubre esos artefactos.
-- Conservar el código Python solo como referencia funcional hasta la Fase 06.
+- Mantener el repositorio sin código Python ni dependencias heredadas; la suite C# es la única
+  fuente de verdad.
