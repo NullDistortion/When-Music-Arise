@@ -146,6 +146,97 @@ public sealed class YtDlpArgumentBuilderTests
             _builder.Build(request, StagingDirectory));
     }
 
+    [Fact]
+    public void Build_resolved_native_format_omits_mp3_conversion_flags()
+    {
+        const string url = "https://www.youtube.com/watch?v=abc123";
+        var request = new DownloadRequest(url, OutputDirectory);
+        var resolved = new ResolvedMediaRequest(
+            "YouTube",
+            url,
+            AudioQualityTier.Maximum,
+            AudioOutputFormat.NativeBest,
+            "bestaudio/best");
+
+        var list = _builder.Build(
+            request,
+            resolved,
+            Array.Empty<string>(),
+            StagingDirectory).ToList();
+
+        Assert.DoesNotContain("-x", list);
+        Assert.DoesNotContain("--audio-format", list);
+        Assert.DoesNotContain("--audio-quality", list);
+        Assert.Equal("bestaudio/best", ValueOf(list, "-f"));
+        Assert.Equal(url, list[^1]);
+    }
+
+    [Fact]
+    public void Build_resolved_includes_quality_and_authentication_arguments()
+    {
+        var request = new DownloadRequest(
+            "https://soundcloud.com/artist/track",
+            OutputDirectory);
+        var resolved = new ResolvedMediaRequest(
+            "SoundCloud",
+            "https://soundcloud.com/artist/track",
+            AudioQualityTier.Balanced,
+            AudioOutputFormat.Mp3,
+            "bestaudio[abr<=128]/bestaudio/best",
+            "5");
+
+        var list = _builder.Build(
+            request,
+            resolved,
+            ["--cookies-from-browser", "firefox"],
+            StagingDirectory).ToList();
+
+        Assert.Equal("bestaudio[abr<=128]/bestaudio/best", ValueOf(list, "-f"));
+        Assert.Equal("5", ValueOf(list, "--audio-quality"));
+        Assert.Equal("firefox", ValueOf(list, "--cookies-from-browser"));
+        Assert.Equal("https://soundcloud.com/artist/track", list[^1]);
+    }
+
+    [Fact]
+    public void Build_resolved_collection_omits_no_playlist()
+    {
+        const string url = "https://www.youtube.com/playlist?list=PL123";
+        var request = new DownloadRequest(url, OutputDirectory);
+        var resolved = new ResolvedMediaRequest(
+            "YouTube",
+            url,
+            AudioQualityTier.Maximum,
+            AudioOutputFormat.Mp3,
+            "bestaudio/best",
+            "0",
+            IsCollection: true);
+
+        var list = _builder.Build(
+            request,
+            resolved,
+            Array.Empty<string>(),
+            StagingDirectory).ToList();
+
+        Assert.DoesNotContain("--no-playlist", list);
+    }
+
+    [Fact]
+    public void Build_resolved_rejects_unknown_output_format()
+    {
+        var request = new DownloadRequest(
+            "https://www.youtube.com/watch?v=abc123",
+            OutputDirectory);
+        var resolved = new ResolvedMediaRequest(
+            "YouTube",
+            "https://www.youtube.com/watch?v=abc123",
+            AudioQualityTier.Maximum,
+            (AudioOutputFormat)99,
+            "bestaudio/best");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            _builder.Build(request, resolved, Array.Empty<string>(), StagingDirectory));
+    }
+
     private IReadOnlyList<string> Build(DownloadRequest request) =>
         _builder.Build(request, StagingDirectory);
 

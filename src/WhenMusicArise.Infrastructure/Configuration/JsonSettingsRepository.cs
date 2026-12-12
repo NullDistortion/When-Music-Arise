@@ -173,6 +173,16 @@ public sealed class JsonSettingsRepository : ISettingsRepository
             settings.NamingFormat = FileNamingFormat.ArtistAndTrack;
         }
 
+        if (!Enum.IsDefined(settings.PreferredQualityTier))
+        {
+            settings.PreferredQualityTier = AudioQualityTier.Maximum;
+        }
+
+        if (!Enum.IsDefined(settings.PreferredOutputFormat))
+        {
+            settings.PreferredOutputFormat = AudioOutputFormat.Mp3;
+        }
+
         return settings;
     }
 

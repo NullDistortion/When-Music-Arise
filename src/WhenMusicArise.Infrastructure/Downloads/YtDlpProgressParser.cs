@@ -26,7 +26,7 @@ public sealed partial class YtDlpProgressParser
             progress = new DownloadProgress(
                 DownloadStage.Converting,
                 100,
-                "Convirtiendo a MP3…");
+                "Procesando el audio…");
             return true;
         }
 

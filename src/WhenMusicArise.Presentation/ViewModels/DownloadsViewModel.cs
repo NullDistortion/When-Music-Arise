@@ -1,9 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using WhenMusicArise.Application.Settings;
 using WhenMusicArise.Domain.Contracts;
 using WhenMusicArise.Domain.Entities;
 using WhenMusicArise.Domain.Enums;
+using WhenMusicArise.Presentation.Messages;
 
 namespace WhenMusicArise.Presentation.ViewModels;
 
@@ -11,18 +13,23 @@ public sealed partial class DownloadsViewModel : ViewModelBase
 {
     private readonly IDownloadEngine _downloadEngine;
     private readonly IAppSettingsService _settingsService;
+    private readonly IMediaSourceResolver _sourceResolver;
+    private readonly SemaphoreSlim _preferenceSaveLock = new(1, 1);
 
     private CancellationTokenSource? _downloadCancellation;
     private bool _isApplyingSettings;
 
     public DownloadsViewModel(
         IDownloadEngine downloadEngine,
-        IAppSettingsService settingsService)
+        IAppSettingsService settingsService,
+        IMediaSourceResolver sourceResolver)
     {
         _downloadEngine = downloadEngine
             ?? throw new ArgumentNullException(nameof(downloadEngine));
         _settingsService = settingsService
             ?? throw new ArgumentNullException(nameof(settingsService));
+        _sourceResolver = sourceResolver
+            ?? throw new ArgumentNullException(nameof(sourceResolver));
 
         NamingFormatOptions =
         [
@@ -40,23 +47,68 @@ public sealed partial class DownloadsViewModel : ViewModelBase
                 "Solo el título. Si se repite, se añade (1), (2)…")
         ];
 
+        QualityOptions =
+        [
+            new(
+                AudioQualityTier.Maximum,
+                "Máxima",
+                "Mejor calidad disponible en la fuente."),
+            new(
+                AudioQualityTier.Balanced,
+                "Equilibrada",
+                "Buen equilibrio entre calidad y tamaño."),
+            new(
+                AudioQualityTier.Lightweight,
+                "Ligera",
+                "Menor consumo de datos y archivos más pequeños.")
+        ];
+
+        OutputFormatOptions =
+        [
+            new(
+                AudioOutputFormat.Mp3,
+                "MP3",
+                "Compatible con cualquier reproductor."),
+            new(
+                AudioOutputFormat.NativeBest,
+                "Original",
+                "Conserva el formato nativo (Opus/M4A) sin recodificar.")
+        ];
+
         _selectedNamingFormatOption = NamingFormatOptions[0];
+        _selectedQualityOption = QualityOptions[0];
+        _selectedOutputFormatOption = OutputFormatOptions[0];
     }
 
     public string Title => "Descargas";
 
     public string Description =>
-        "Pega un enlace compatible con yt-dlp y sigue el progreso hasta el archivo final.";
+        "Pega un enlace de YouTube, YouTube Music, SoundCloud, Bandcamp, Archive.org, " +
+        "Jamendo o Spotify y sigue el progreso hasta el archivo final.";
 
     public IReadOnlyList<NamingFormatOption> NamingFormatOptions { get; }
 
+    public IReadOnlyList<QualityOption> QualityOptions { get; }
+
+    public IReadOnlyList<OutputFormatOption> OutputFormatOptions { get; }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
+    [NotifyPropertyChangedFor(nameof(DetectedPlatform))]
+    [NotifyPropertyChangedFor(nameof(HasDetectedPlatform))]
+    [NotifyPropertyChangedFor(nameof(SourceNotice))]
+    [NotifyPropertyChangedFor(nameof(HasSourceNotice))]
     private string _url = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTrackOnlySelected))]
     private NamingFormatOption _selectedNamingFormatOption;
+
+    [ObservableProperty]
+    private QualityOption _selectedQualityOption;
+
+    [ObservableProperty]
+    private OutputFormatOption _selectedOutputFormatOption;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
@@ -74,12 +126,23 @@ public sealed partial class DownloadsViewModel : ViewModelBase
     private string? _errorMessage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasErrorActionHint))]
+    private string? _errorActionHint;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasErrorActionHint))]
+    private bool _canConfigureAuthentication;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasOutputFile))]
-    private string? _outputFilePath;
+    private string? _outputSummary;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public bool HasOutputFile => !string.IsNullOrWhiteSpace(OutputFilePath);
+    public bool HasErrorActionHint =>
+        CanConfigureAuthentication || !string.IsNullOrWhiteSpace(ErrorActionHint);
+
+    public bool HasOutputFile => !string.IsNullOrWhiteSpace(OutputSummary);
 
     public bool IsTrackOnlySelected =>
         SelectedNamingFormatOption.Value == FileNamingFormat.TrackOnly;
@@ -88,14 +151,59 @@ public sealed partial class DownloadsViewModel : ViewModelBase
 
     public bool CanCancelDownload => IsDownloading;
 
+    public string? DetectedPlatform
+    {
+        get
+        {
+            if (!Uri.TryCreate(Url.Trim(), UriKind.Absolute, out var uri))
+            {
+                return null;
+            }
+
+            return _sourceResolver.TryResolve(uri)?.PlatformName;
+        }
+    }
+
+    public bool HasDetectedPlatform => !string.IsNullOrWhiteSpace(DetectedPlatform);
+
+    public string? SourceNotice =>
+        string.Equals(DetectedPlatform, "Spotify", StringComparison.OrdinalIgnoreCase)
+            ? "Spotify no se descarga directamente: se buscará el contenido equivalente en " +
+              "YouTube Music. Revisa el resultado antes de etiquetarlo."
+            : null;
+
+    public bool HasSourceNotice => SourceNotice is not null;
+
     /// <summary>
-    /// Aplica la configuración cargada por la ventana principal para que el
-    /// selector de nombrado refleje la preferencia guardada.
+    /// Aplica la configuración cargada por la ventana principal para que los
+    /// selectores reflejen las preferencias guardadas.
     /// </summary>
     public void ApplySettings(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ApplyNamingFormat(settings.NamingFormat);
+
+        _isApplyingSettings = true;
+        try
+        {
+            SelectedNamingFormatOption = FindOption(
+                NamingFormatOptions,
+                settings.NamingFormat,
+                option => option.Value);
+
+            SelectedQualityOption = FindOption(
+                QualityOptions,
+                settings.PreferredQualityTier,
+                option => option.Value);
+
+            SelectedOutputFormatOption = FindOption(
+                OutputFormatOptions,
+                settings.PreferredOutputFormat,
+                option => option.Value);
+        }
+        finally
+        {
+            _isApplyingSettings = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanDownload))]
@@ -107,8 +215,7 @@ public sealed partial class DownloadsViewModel : ViewModelBase
             return;
         }
 
-        ErrorMessage = null;
-        OutputFilePath = null;
+        ResetFeedback();
         ProgressPercentage = 0;
         StatusMessage = "Preparando la descarga…";
         IsDownloading = true;
@@ -127,9 +234,16 @@ public sealed partial class DownloadsViewModel : ViewModelBase
             }
 
             var namingFormat = SelectedNamingFormatOption.Value;
-            if (settings.NamingFormat != namingFormat)
+            var quality = SelectedQualityOption.Value;
+            var outputFormat = SelectedOutputFormatOption.Value;
+
+            if (settings.NamingFormat != namingFormat ||
+                settings.PreferredQualityTier != quality ||
+                settings.PreferredOutputFormat != outputFormat)
             {
                 settings.NamingFormat = namingFormat;
+                settings.PreferredQualityTier = quality;
+                settings.PreferredOutputFormat = outputFormat;
                 await _settingsService.SaveAsync(settings, cancellation.Token);
             }
 
@@ -137,7 +251,11 @@ public sealed partial class DownloadsViewModel : ViewModelBase
                 Url.Trim(),
                 settings.DownloadDirectory,
                 namingFormat,
-                settings.CookiesFilePath);
+                settings.CookiesFilePath,
+                quality,
+                outputFormat,
+                settings.PreferredAuthMode,
+                settings.BrowserForCookies);
 
             var progress = new Progress<DownloadProgress>(ApplyProgress);
             var result = await _downloadEngine.DownloadAsync(
@@ -157,13 +275,18 @@ public sealed partial class DownloadsViewModel : ViewModelBase
             {
                 ErrorMessage = result.ErrorMessage
                     ?? "El motor de descarga no pudo completar la operación.";
+                ErrorActionHint = result.ActionHint;
+                CanConfigureAuthentication = result.RequiresAuthenticationSetup;
                 StatusMessage = "La descarga falló.";
                 ProgressPercentage = 0;
             }
             else
             {
-                OutputFilePath = result.OutputFilePath;
-                StatusMessage = "Descarga completada. El archivo está listo.";
+                OutputSummary = FormatOutputSummary(result);
+                var fileCount = result.OutputFilePaths?.Count ?? 1;
+                StatusMessage = fileCount == 1
+                    ? "Descarga completada. El archivo está listo."
+                    : $"Descarga completada. {fileCount} archivos guardados.";
                 ProgressPercentage = 100;
             }
         }
@@ -188,32 +311,50 @@ public sealed partial class DownloadsViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancelDownload))]
     private void CancelDownload() => _downloadCancellation?.Cancel();
 
-    partial void OnSelectedNamingFormatOptionChanged(NamingFormatOption value)
+    [RelayCommand]
+    private void OpenAuthenticationSettings() =>
+        WeakReferenceMessenger.Default.Send(new OpenSettingsMessage());
+
+    partial void OnSelectedNamingFormatOptionChanged(NamingFormatOption value) =>
+        SavePreferencesIfNeeded();
+
+    partial void OnSelectedQualityOptionChanged(QualityOption value) =>
+        SavePreferencesIfNeeded();
+
+    partial void OnSelectedOutputFormatOptionChanged(OutputFormatOption value) =>
+        SavePreferencesIfNeeded();
+
+    private void SavePreferencesIfNeeded()
     {
-        if (_isApplyingSettings || value is null)
+        if (_isApplyingSettings)
         {
             return;
         }
 
-        _ = SaveNamingFormatPreferenceAsync(value.Value);
+        _ = SaveDownloadPreferencesAsync();
     }
 
-    private async Task SaveNamingFormatPreferenceAsync(FileNamingFormat format)
+    private async Task SaveDownloadPreferencesAsync()
     {
         try
         {
-            var settings = await _settingsService.LoadAsync();
-            if (settings.NamingFormat == format)
+            await _preferenceSaveLock.WaitAsync();
+            try
             {
-                return;
+                var settings = await _settingsService.LoadAsync();
+                settings.NamingFormat = SelectedNamingFormatOption.Value;
+                settings.PreferredQualityTier = SelectedQualityOption.Value;
+                settings.PreferredOutputFormat = SelectedOutputFormatOption.Value;
+                await _settingsService.SaveAsync(settings);
             }
-
-            settings.NamingFormat = format;
-            await _settingsService.SaveAsync(settings);
+            finally
+            {
+                _preferenceSaveLock.Release();
+            }
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"No se pudo guardar la preferencia de nombrado: {ex.Message}";
+            ErrorMessage = $"No se pudo guardar la preferencia de descarga: {ex.Message}";
         }
     }
 
@@ -230,33 +371,34 @@ public sealed partial class DownloadsViewModel : ViewModelBase
         {
             StatusMessage = progress.StatusMessage;
         }
-
-        if (!string.IsNullOrWhiteSpace(progress.OutputFilePath))
-        {
-            OutputFilePath = progress.OutputFilePath;
-        }
     }
 
-    private void ApplyNamingFormat(FileNamingFormat format)
+    private void ResetFeedback()
     {
-        var option = NamingFormatOptions.FirstOrDefault(candidate => candidate.Value == format)
-            ?? NamingFormatOptions[0];
-
-        if (SelectedNamingFormatOption == option)
-        {
-            return;
-        }
-
-        _isApplyingSettings = true;
-        try
-        {
-            SelectedNamingFormatOption = option;
-        }
-        finally
-        {
-            _isApplyingSettings = false;
-        }
+        ErrorMessage = null;
+        ErrorActionHint = null;
+        CanConfigureAuthentication = false;
+        OutputSummary = null;
     }
+
+    private static string FormatOutputSummary(DownloadResult result)
+    {
+        if (result.OutputFilePaths is { Count: > 1 })
+        {
+            return string.Join(Environment.NewLine, result.OutputFilePaths);
+        }
+
+        return result.OutputFilePath ?? string.Empty;
+    }
+
+    private static T FindOption<T, TValue>(
+        IEnumerable<T> options,
+        TValue value,
+        Func<T, TValue> selector)
+        where T : class
+        where TValue : struct, Enum =>
+        options.FirstOrDefault(option => EqualityComparer<TValue>.Default.Equals(selector(option), value))
+        ?? options.First();
 
     private static bool IsValidUrl(string? value)
     {
@@ -276,5 +418,21 @@ public sealed partial class DownloadsViewModel : ViewModelBase
 /// </summary>
 public sealed record NamingFormatOption(
     FileNamingFormat Value,
+    string Label,
+    string Description);
+
+/// <summary>
+/// Opción presentada en el selector de calidad de audio.
+/// </summary>
+public sealed record QualityOption(
+    AudioQualityTier Value,
+    string Label,
+    string Description);
+
+/// <summary>
+/// Opción presentada en el selector de formato de salida.
+/// </summary>
+public sealed record OutputFormatOption(
+    AudioOutputFormat Value,
     string Label,
     string Description);

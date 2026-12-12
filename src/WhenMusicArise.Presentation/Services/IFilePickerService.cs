@@ -14,4 +14,9 @@ public interface IFilePickerService
         string title,
         string? suggestedPath = null,
         CancellationToken cancellationToken = default);
+
+    Task<string?> PickCookiesFileAsync(
+        string title,
+        string? suggestedPath = null,
+        CancellationToken cancellationToken = default);
 }

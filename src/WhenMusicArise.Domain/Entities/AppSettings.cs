@@ -10,6 +10,12 @@ public sealed class AppSettings
 
     public Enums.FileNamingFormat NamingFormat { get; set; } = Enums.FileNamingFormat.ArtistAndTrack;
 
+    public Enums.AudioQualityTier PreferredQualityTier { get; set; } =
+        Enums.AudioQualityTier.Maximum;
+
+    public Enums.AudioOutputFormat PreferredOutputFormat { get; set; } =
+        Enums.AudioOutputFormat.Mp3;
+
     public string TaggerExecutablePath { get; set; } = string.Empty;
 
     public string SelectedTaggerId { get; set; } = string.Empty;

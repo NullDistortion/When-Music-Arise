@@ -45,6 +45,8 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.Equal(PreferredAuthMode.Anonymous, settings.PreferredAuthMode);
         Assert.Null(settings.BrowserForCookies);
         Assert.Null(settings.CookiesFilePath);
+        Assert.Equal(AudioQualityTier.Maximum, settings.PreferredQualityTier);
+        Assert.Equal(AudioOutputFormat.Mp3, settings.PreferredOutputFormat);
     }
 
     [Fact]
@@ -60,7 +62,9 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
             ShowWelcomeGreeting = false,
             PreferredAuthMode = PreferredAuthMode.CookiesFile,
             BrowserForCookies = "firefox",
-            CookiesFilePath = Path.Combine(_rootDirectory, "cookies.txt")
+            CookiesFilePath = Path.Combine(_rootDirectory, "cookies.txt"),
+            PreferredQualityTier = AudioQualityTier.Balanced,
+            PreferredOutputFormat = AudioOutputFormat.NativeBest
         };
 
         await _repository.SaveAsync(original);
@@ -75,6 +79,8 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         Assert.Equal(PreferredAuthMode.CookiesFile, loaded.PreferredAuthMode);
         Assert.Equal("firefox", loaded.BrowserForCookies);
         Assert.Equal(original.CookiesFilePath, loaded.CookiesFilePath);
+        Assert.Equal(AudioQualityTier.Balanced, loaded.PreferredQualityTier);
+        Assert.Equal(AudioOutputFormat.NativeBest, loaded.PreferredOutputFormat);
     }
 
     [Fact]

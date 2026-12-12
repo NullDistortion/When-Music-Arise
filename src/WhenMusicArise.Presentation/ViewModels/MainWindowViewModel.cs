@@ -9,7 +9,9 @@ using WhenMusicArise.Presentation.Messages;
 
 namespace WhenMusicArise.Presentation.ViewModels;
 
-public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<SettingsSavedMessage>
+public sealed partial class MainWindowViewModel : ViewModelBase,
+    IRecipient<SettingsSavedMessage>,
+    IRecipient<OpenSettingsMessage>
 {
     private readonly IAppSettingsService _settingsService;
     private readonly IExternalProcessLauncher _processLauncher;
@@ -48,7 +50,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Sett
 
         _currentViewModel = downloadsViewModel;
 
-        WeakReferenceMessenger.Default.Register(this);
+        WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
     public DownloadsViewModel Downloads { get; }
@@ -152,6 +154,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Sett
         else
         {
             Dispatcher.UIThread.Post(() => ApplySettings(message.Settings));
+        }
+    }
+
+    public void Receive(OpenSettingsMessage message)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            _ = ShowSettingsAsync(CancellationToken.None);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => _ = ShowSettingsAsync(CancellationToken.None));
         }
     }
 

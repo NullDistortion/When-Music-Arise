@@ -23,10 +23,65 @@
 
           <StackPanel Spacing="6">
             <TextBlock FontWeight="SemiBold"
-                       Text="URL del audio o vídeo" />
+                       Text="URL del audio, vídeo o playlist" />
             <TextBox Text="{Binding Url, Mode=TwoWay}"
                      Watermark="https://www.youtube.com/watch?v=..." />
+            <TextBlock Classes="muted"
+                       FontSize="12"
+                       IsVisible="{Binding HasDetectedPlatform}"
+                       Text="{Binding DetectedPlatform, StringFormat='Fuente detectada: {0}'}"
+                       TextWrapping="Wrap" />
           </StackPanel>
+
+          <Border Background="#1E2A3A"
+                  CornerRadius="8"
+                  Padding="12,8"
+                  IsVisible="{Binding HasSourceNotice}">
+            <TextBlock Foreground="#8FC2FF"
+                       FontSize="12"
+                       Text="{Binding SourceNotice}"
+                       TextWrapping="Wrap" />
+          </Border>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <StackPanel Grid.Column="0" Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Calidad de audio" />
+              <ComboBox ItemsSource="{Binding QualityOptions}"
+                        SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:QualityOption">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="muted"
+                                 FontSize="11"
+                                 Text="{Binding Description}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Formato de salida" />
+              <ComboBox ItemsSource="{Binding OutputFormatOptions}"
+                        SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OutputFormatOption">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="muted"
+                                 FontSize="11"
+                                 Text="{Binding Description}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
 
           <StackPanel Spacing="6">
             <TextBlock FontWeight="SemiBold"
@@ -77,9 +132,22 @@
                   CornerRadius="8"
                   Padding="14,10"
                   IsVisible="{Binding HasError}">
-            <TextBlock Foreground="#FF9B9B"
-                       Text="{Binding ErrorMessage}"
-                       TextWrapping="Wrap" />
+            <StackPanel Spacing="8">
+              <TextBlock Foreground="#FF9B9B"
+                         FontWeight="SemiBold"
+                         Text="{Binding ErrorMessage}"
+                         TextWrapping="Wrap" />
+              <TextBlock Foreground="#FFD08A"
+                         FontSize="12"
+                         IsVisible="{Binding HasErrorActionHint}"
+                         Text="{Binding ErrorActionHint}"
+                         TextWrapping="Wrap" />
+              <Button Classes="primary"
+                      HorizontalAlignment="Left"
+                      Content="Configurar acceso y sesiones"
+                      Command="{Binding OpenAuthenticationSettingsCommand}"
+                      IsVisible="{Binding CanConfigureAuthentication}" />
+            </StackPanel>
           </Border>
 
           <Border Background="#1E3A2F"
@@ -89,10 +157,10 @@
             <StackPanel Spacing="4">
               <TextBlock FontWeight="SemiBold"
                          Foreground="#7EE2A8"
-                         Text="Archivo final" />
-              <TextBlock Foreground="#7EE2A8"
-                         Text="{Binding OutputFilePath}"
-                         TextWrapping="Wrap" />
+                         Text="Archivos finales" />
+              <SelectableTextBlock Foreground="#7EE2A8"
+                                   Text="{Binding OutputSummary}"
+                                   TextWrapping="Wrap" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -102,7 +170,10 @@
         <StackPanel Spacing="8">
           <TextBlock FontSize="16"
                      FontWeight="SemiBold"
-                     Text="Requisitos del motor" />
+                     Text="Fuentes y requisitos del motor" />
+          <TextBlock Classes="muted"
+                     Text="YouTube, YouTube Music, SoundCloud, Bandcamp, Archive.org y Jamendo se descargan con yt-dlp. Spotify solo aporta metadatos públicos y se resuelve buscando la pista equivalente en YouTube Music, sin eludir DRM."
+                     TextWrapping="Wrap" />
           <TextBlock Classes="muted"
                      Text="La aplicación usa yt-dlp para descargar y ffmpeg para convertir a MP3. Mientras la Fase 4 no gestione los binarios, deben estar disponibles en el PATH del sistema o junto al ejecutable."
                      TextWrapping="Wrap" />

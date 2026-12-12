@@ -24,21 +24,23 @@ When-Music-Arise/
 ├── Fases/                              # Especificaciones de la migración
 ├── src/
 │   ├── WhenMusicArise.Domain/          # Capa más interna, sin dependencias externas
-│   │   ├── Contracts/                  # IConfigPathResolver, ISettingsRepository
-│   │   ├── Entities/                   # AppSettings, DownloadJob, TrackItem
-│   │   └── Enums/                      # AudioOutputFormat, AudioQualityTier, PreferredAuthMode, TrackStatus
+│   │   ├── Contracts/                  # Configuración, fuentes multimedia y autenticación
+│   │   ├── Entities/                   # AppSettings, DownloadRequest/Result, ResolvedMediaRequest
+│   │   └── Enums/                      # Calidad, formato, autenticación y fallos de descarga
 │   ├── WhenMusicArise.Application/     # Casos de uso y orquestación
 │   │   ├── DependencyInjection/        # AddApplication()
 │   │   ├── Processes/                  # IExternalProcessLauncher
 │   │   └── Settings/                   # IAppSettingsService, AppSettingsService
 │   ├── WhenMusicArise.Infrastructure/  # Implementaciones concretas
+│   │   ├── Authentication/            # Estrategias anónima, navegador y cookies.txt
 │   │   ├── Configuration/              # SystemConfigPathResolver, JsonSettingsRepository
-│   │   ├── Downloads/                  # YtDlpEngine, argumentos, parser, staging
+│   │   ├── Downloads/                  # YtDlpEngine, argumentos, parser, staging y clasificador
 │   │   ├── DependencyInjection/        # AddInfrastructure()
-│   │   └── Processes/                  # Runner redirigido, ProcessTreeKiller y lanzador de escritorio
+│   │   ├── Processes/                  # Runner redirigido, ProcessTreeKiller y lanzador de escritorio
+│   │   └── Sources/                    # Estrategias por plataforma, resolver y puente de Spotify
 │   └── WhenMusicArise.Presentation/    # Avalonia UI 11 + MVVM (composition root)
 │       ├── DependencyInjection/        # AddPresentation()
-│       ├── Messages/                   # SettingsSavedMessage
+│       ├── Messages/                   # SettingsSavedMessage, OpenSettingsMessage
 │       ├── Services/                   # Selectores de archivos/carpetas y confirmaciones
 │       ├── ViewModels/                 # MainWindow, Downloads, Settings, Appearance, ConfirmationDialog
 │       └── Views/                      # Vistas .axaml y code-behind mínimo
@@ -137,7 +139,8 @@ La carpeta de configuración activa se resuelve con esta prioridad:
 Comportamiento vigente:
 
 - `settings.json` se guarda en la carpeta activa con nombres camelCase, enums como texto, JSON
-  indentado y tolerancia a comentarios y comas finales.
+  indentado y tolerancia a comentarios y comas finales. Incluye el formato de nombrado, la calidad
+  y el formato de audio preferidos, y el modo de acceso (anónimo, navegador o `cookies.txt`).
 - Si el archivo no existe o está corrupto, la aplicación arranca con valores predeterminados y sin
   errores crudos. Si `DownloadDirectory` está vacío se sugiere la carpeta de Música del sistema.
 - En el primer inicio (sin `settings.json`) se abre automáticamente **Configuración** para revisar
@@ -158,12 +161,12 @@ Comportamiento vigente:
 | **00** | [`00_arquitectura_maestra_y_hoja_de_ruta.md`](00_arquitectura_maestra_y_hoja_de_ruta.md) | Solución Clean Architecture, MVVM, DI, CI y guardas de capas. | ✅ Completada |
 | **01** | [`fase_1_core_persistencia_y_primer_inicio.md`](fase_1_core_persistencia_y_primer_inicio.md) | Dominio, persistencia JSON atómica, navegación y primer inicio. | ✅ Completada |
 | **02** | [`fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md`](fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md) | `YtDlpEngine`, staging `.wma_staging`, cancelación del árbol de procesos, metadatos y `FileNamingFormat`. | ✅ Completada |
-| **03** | [`fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Estrategias YouTube, SoundCloud, Bandcamp, Spotify y autenticación con cookies. | ⏳ Pendiente |
+| **03** | [`fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Estrategias YouTube, SoundCloud, Bandcamp, Spotify y autenticación con cookies. | ✅ Completada |
 | **04** | [`fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Actualizador de `yt-dlp`, `ffmpeg` y `deno` con verificación SHA-256. | ⏳ Pendiente |
 | **05** | [`fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas WCAG AA, layouts adaptativos y Strategy para etiquetadores. | ⏳ Pendiente |
 | **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ⏳ Pendiente (bloqueada por 01-05) |
 
-### Entregado en las fases 00, 01 y 02
+### Entregado en las fases 00, 01, 02 y 03
 
 - Solución con cuatro proyectos de producción y tres de pruebas, gobernada por `global.json`,
   `Directory.Build.props` y `Directory.Packages.props`.
@@ -179,12 +182,26 @@ Comportamiento vigente:
 - Vista de Descargas con URL, selector de formato persistente, progreso en tiempo real y comandos
   de descargar/cancelar.
 - Flujo de CI multiplataforma y publicación de humo para `win-x64`, `linux-x64` y `osx-arm64`.
+- Catálogo multi-fuente con `IMediaSourceStrategy` para YouTube/YouTube Music, SoundCloud,
+  Bandcamp/Archive.org/Jamendo, Spotify y un fallback genérico. El resolver antepone siempre las
+  estrategias específicas al fallback.
+- Puente de Spotify basado solo en metadatos públicos (página/oEmbed): construye
+  `ytsearch1:<Artista> - <Título>` y muestra un aviso explícito en la UI; no descarga audio de
+  Spotify ni elude su DRM.
+- Estrategias de autenticación `AnonymousAuthStrategy`, `BrowserCookiesAuthStrategy`
+  (`--cookies-from-browser`, Firefox recomendado) y `CookiesFileAuthStrategy` (`--cookies`), con
+  detección preventiva de procesos de Chrome/Edge/Brave y mensaje accionable en español.
+- Clasificador `YtDlpErrorClassifier` para restricción de edad, bot/firma (HTTP 403), contenido
+  privado o de miembros, restricción geográfica y contenido no disponible; los errores que
+  requieren sesión ofrecen un acceso directo a **Configuración > Acceso y Sesiones**.
+- Selectores de calidad **Máxima / Equilibrada / Ligera** y formato **MP3 / Original** en todas las
+  estrategias, persistidos en `AppSettings`, con soporte de colecciones y promoción de múltiples
+  archivos de audio.
 
 ### Próximo paso
 
-La Fase 03 debe incorporar las estrategias multi-fuente (`IMediaSourceStrategy`) para YouTube,
-SoundCloud, Bandcamp y Spotify, junto con las estrategias de autenticación por cookies y el
-clasificador de errores de `yt-dlp`.
+La Fase 04 debe incorporar el auto-actualizador de binarios (`yt-dlp`, `ffmpeg` y `deno`) con
+descarga segura y verificación SHA-256, sin depender de que el usuario los instale manualmente.
 
 ---
 
@@ -196,13 +213,13 @@ La suite se ejecuta con:
 dotnet test WhenMusicArise.sln --configuration Release
 ```
 
-Estado verificado actual: **54 pruebas en verde** (0 errores, 0 omitidas).
+Estado verificado actual: **127 pruebas en verde** (0 errores, 0 omitidas).
 
 | Proyecto | Pruebas | Cobertura funcional |
 | :--- | :---: | :--- |
 | `WhenMusicArise.Domain.Tests` | 1 | Guarda de dependencias del dominio. |
 | `WhenMusicArise.Application.Tests` | 7 | Guarda de dependencias y 6 casos de uso de configuración. |
-| `WhenMusicArise.Infrastructure.Tests` | 46 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga y cancelación real de procesos. |
+| `WhenMusicArise.Infrastructure.Tests` | 119 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga, cancelación real de procesos, estrategias de fuente, autenticación, parser de Spotify y clasificación de errores. |
 
 Reglas:
 

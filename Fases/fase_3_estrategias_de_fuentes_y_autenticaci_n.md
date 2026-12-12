@@ -1,5 +1,13 @@
 # Fase 3: Catálogo Multi-Fuente y Estrategias de Autenticación (Deudas 4 y 5)
 
+> **Estado:** ✅ Implementada. Las estrategias de fuente viven en
+> `Infrastructure/Sources/`, las de autenticación en `Infrastructure/Authentication/` y el
+> clasificador de errores en `Infrastructure/Downloads/YtDlpErrorClassifier.cs`. La UI expone los
+> selectores de calidad/formato, el aviso de Spotify y la sección **Configuración > Acceso y
+> Sesiones**. La fase añade 73 pruebas de infraestructura (`SourceResolverTests`,
+> `AuthStrategyTests`, `ErrorClassifierTests`, parser de Spotify y motor) y la suite completa queda
+> en **127 pruebas en verde** (0 errores, 0 omitidas).
+
 ## 1. Objetivo de la Fase
 Ampliar la aplicación más allá de YouTube mediante el patrón **Strategy** (`IMediaSourceStrategy`) y resolver de forma clara y guiada los errores de restricción de edad (+18) o bloqueos por sesión (`IAuthStrategy`).
 
@@ -63,6 +71,6 @@ Diferenciar con precisión los motivos de fallo para cualquier plataforma:
 ---
 
 ## 5. Criterios de Aceptación
-- [ ] El usuario puede pegar enlaces de YouTube, SoundCloud, Bandcamp y Spotify sin configuraciones manuales adicionales.
-- [ ] La selección de calidad (`Máxima`, `Equilibrada`, `Ligera`) y formato (`MP3` / `Original`) funciona en todas las estrategias.
-- [ ] Los errores +18 y 403 muestran instrucciones claras en español y permiten configurar cookies desde la interfaz.
+- [x] El usuario puede pegar enlaces de YouTube, SoundCloud, Bandcamp y Spotify sin configuraciones manuales adicionales.
+- [x] La selección de calidad (`Máxima`, `Equilibrada`, `Ligera`) y formato (`MP3` / `Original`) funciona en todas las estrategias.
+- [x] Los errores +18 y 403 muestran instrucciones claras en español y permiten configurar cookies desde la interfaz.

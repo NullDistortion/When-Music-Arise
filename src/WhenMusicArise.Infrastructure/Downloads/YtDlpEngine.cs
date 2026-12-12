@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Text.Json;
 using WhenMusicArise.Application.Processes;
+using WhenMusicArise.Domain;
 using WhenMusicArise.Domain.Contracts;
 using WhenMusicArise.Domain.Entities;
 using WhenMusicArise.Domain.Enums;
@@ -7,17 +9,27 @@ using WhenMusicArise.Domain.Enums;
 namespace WhenMusicArise.Infrastructure.Downloads;
 
 /// <summary>
-/// Motor basado en <c>yt-dlp</c>: descarga en staging, convierte a MP3 y
-/// promueve el archivo final de forma atómica.
+/// Motor basado en <c>yt-dlp</c>: resuelve la fuente, aplica la autenticación,
+/// descarga en staging, convierte a MP3 si se solicita y promueve los archivos
+/// finales de forma atómica.
 /// </summary>
 public sealed class YtDlpEngine : IDownloadEngine
 {
     public const string DefaultExecutableName = "yt-dlp";
 
+    private const string Mp3Extension = ".mp3";
+
+    private static readonly HashSet<string> AudioExtensions = new(
+        [Mp3Extension, ".m4a", ".opus", ".ogg", ".webm", ".flac", ".wav", ".aac"],
+        StringComparer.OrdinalIgnoreCase);
+
     private readonly IExternalProcessRunner _processRunner;
     private readonly YtDlpArgumentBuilder _argumentBuilder;
     private readonly YtDlpProgressParser _progressParser;
     private readonly StagingWorkspaceManager _stagingManager;
+    private readonly IMediaSourceResolver _sourceResolver;
+    private readonly IAuthStrategyFactory _authStrategyFactory;
+    private readonly YtDlpErrorClassifier _errorClassifier;
     private readonly string _executablePath;
 
     public YtDlpEngine(
@@ -25,6 +37,9 @@ public sealed class YtDlpEngine : IDownloadEngine
         YtDlpArgumentBuilder argumentBuilder,
         YtDlpProgressParser progressParser,
         StagingWorkspaceManager stagingManager,
+        IMediaSourceResolver sourceResolver,
+        IAuthStrategyFactory authStrategyFactory,
+        YtDlpErrorClassifier errorClassifier,
         string executablePath = DefaultExecutableName)
     {
         _processRunner = processRunner
@@ -35,6 +50,12 @@ public sealed class YtDlpEngine : IDownloadEngine
             ?? throw new ArgumentNullException(nameof(progressParser));
         _stagingManager = stagingManager
             ?? throw new ArgumentNullException(nameof(stagingManager));
+        _sourceResolver = sourceResolver
+            ?? throw new ArgumentNullException(nameof(sourceResolver));
+        _authStrategyFactory = authStrategyFactory
+            ?? throw new ArgumentNullException(nameof(authStrategyFactory));
+        _errorClassifier = errorClassifier
+            ?? throw new ArgumentNullException(nameof(errorClassifier));
 
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         _executablePath = executablePath;
@@ -69,13 +90,6 @@ public sealed class YtDlpEngine : IDownloadEngine
             return DownloadResult.Failure(pathError);
         }
 
-        if (cookiesFilePath is not null && !File.Exists(cookiesFilePath))
-        {
-            var message = $"No se encontró el archivo de cookies: {cookiesFilePath}";
-            ReportFailure(progress, message);
-            return DownloadResult.Failure(message);
-        }
-
         try
         {
             Directory.CreateDirectory(outputDirectory);
@@ -84,6 +98,70 @@ public sealed class YtDlpEngine : IDownloadEngine
             ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             var message = $"No se pudo crear la carpeta de destino: {ex.Message}";
+            ReportFailure(progress, message);
+            return DownloadResult.Failure(message);
+        }
+
+        if (!TryCreateAuthStrategy(
+                request,
+                cookiesFilePath,
+                out var authStrategy,
+                out var authError))
+        {
+            ReportFailure(progress, authError);
+            return DownloadResult.Failure(authError);
+        }
+
+        AuthValidationResult authValidation;
+        try
+        {
+            authValidation = await authStrategy
+                .ValidateAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            ReportCanceled(progress);
+            return DownloadResult.Canceled();
+        }
+
+        if (!authValidation.IsReady)
+        {
+            var message = authValidation.ErrorMessage
+                ?? "La configuración de acceso y sesiones no es válida.";
+            ReportFailure(progress, message);
+            return DownloadResult.Failure(
+                message,
+                actionHint: null,
+                requiresAuthenticationSetup: request.AuthMode != PreferredAuthMode.Anonymous);
+        }
+
+        ResolvedMediaRequest resolved;
+        try
+        {
+            resolved = await _sourceResolver
+                .ResolveAsync(
+                    new Uri(request.Url.Trim()),
+                    request.QualityTier,
+                    request.OutputFormat,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            ReportCanceled(progress);
+            return DownloadResult.Canceled();
+        }
+        catch (MediaSourceResolutionException ex)
+        {
+            ReportFailure(progress, ex.Message);
+            return DownloadResult.Failure(ex.Message);
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or IOException or JsonException or
+            InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            var message = $"No se pudo resolver el enlace: {ex.Message}";
             ReportFailure(progress, message);
             return DownloadResult.Failure(message);
         }
@@ -106,18 +184,23 @@ public sealed class YtDlpEngine : IDownloadEngine
             var engineRequest = request with
             {
                 Url = request.Url.Trim(),
-                OutputDirectory = outputDirectory,
-                CookiesFilePath = cookiesFilePath
+                OutputDirectory = outputDirectory
             };
 
-            var arguments = _argumentBuilder.Build(engineRequest, workspace.WorkingDirectory);
+            var arguments = _argumentBuilder.Build(
+                engineRequest,
+                resolved,
+                authStrategy.BuildArguments(),
+                workspace.WorkingDirectory);
 
             ReportProgress(
                 progress,
                 new DownloadProgress(
                     DownloadStage.Initializing,
                     0,
-                    "Preparando la descarga…"));
+                    string.IsNullOrWhiteSpace(resolved.InformationNotice)
+                        ? $"Fuente detectada: {resolved.PlatformName}. Preparando la descarga…"
+                        : resolved.InformationNotice));
 
             ExternalProcessResult processResult;
             try
@@ -156,15 +239,20 @@ public sealed class YtDlpEngine : IDownloadEngine
 
             if (processResult.ExitCode != 0)
             {
-                var message = BuildErrorMessage(processResult);
-                ReportFailure(progress, message);
-                return DownloadResult.Failure(message);
+                var classified = _errorClassifier.Classify(
+                    CombineProcessOutput(processResult),
+                    processResult.ExitCode);
+
+                ReportFailure(progress, classified.ToUserMessage());
+                return DownloadResult.Failure(classified);
             }
 
-            string? downloadedFile;
+            string[] downloadedFiles;
             try
             {
-                downloadedFile = FindDownloadedAudioFile(workspace.WorkingDirectory);
+                downloadedFiles = FindDownloadedAudioFiles(
+                    workspace.WorkingDirectory,
+                    resolved.OutputFormat);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -173,10 +261,11 @@ public sealed class YtDlpEngine : IDownloadEngine
                 return DownloadResult.Failure(message);
             }
 
-            if (downloadedFile is null)
+            if (downloadedFiles.Length == 0)
             {
-                const string message =
-                    "yt-dlp terminó correctamente pero no generó ningún archivo MP3.";
+                var message = resolved.OutputFormat == AudioOutputFormat.Mp3
+                    ? "yt-dlp terminó correctamente pero no generó ningún archivo MP3."
+                    : "yt-dlp terminó correctamente pero no generó ningún archivo de audio.";
                 ReportFailure(progress, message);
                 return DownloadResult.Failure(message);
             }
@@ -186,20 +275,29 @@ public sealed class YtDlpEngine : IDownloadEngine
                 new DownloadProgress(
                     DownloadStage.Finalizing,
                     100,
-                    "Moviendo el archivo a la carpeta de descargas…"));
+                    downloadedFiles.Length == 1
+                        ? "Moviendo el archivo a la carpeta de descargas…"
+                        : $"Moviendo {downloadedFiles.Length} archivos a la carpeta de descargas…"));
 
             try
             {
-                var finalPath = workspace.Promote(downloadedFile);
+                var finalPaths = new List<string>(downloadedFiles.Length);
+                foreach (var downloadedFile in downloadedFiles)
+                {
+                    finalPaths.Add(workspace.Promote(downloadedFile));
+                }
+
                 ReportProgress(
                     progress,
                     new DownloadProgress(
                         DownloadStage.Completed,
                         100,
-                        "Descarga completada.",
-                        finalPath));
+                        finalPaths.Count == 1
+                            ? "Descarga completada."
+                            : $"Descarga completada. {finalPaths.Count} archivos guardados.",
+                        finalPaths[0]));
 
-                return DownloadResult.Success(finalPath);
+                return DownloadResult.Success(finalPaths);
             }
             catch (Exception ex) when (
                 ex is IOException or UnauthorizedAccessException or ArgumentException)
@@ -208,6 +306,29 @@ public sealed class YtDlpEngine : IDownloadEngine
                 ReportFailure(progress, message);
                 return DownloadResult.Failure(message);
             }
+        }
+    }
+
+    private bool TryCreateAuthStrategy(
+        DownloadRequest request,
+        string? cookiesFilePath,
+        out IAuthStrategy authStrategy,
+        out string errorMessage)
+    {
+        try
+        {
+            authStrategy = _authStrategyFactory.Create(
+                request.AuthMode,
+                request.BrowserForCookies,
+                cookiesFilePath);
+            errorMessage = string.Empty;
+            return true;
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            authStrategy = null!;
+            errorMessage = $"La configuración de acceso y sesiones no es válida: {ex.Message}";
+            return false;
         }
     }
 
@@ -236,6 +357,24 @@ public sealed class YtDlpEngine : IDownloadEngine
             return false;
         }
 
+        if (!Enum.IsDefined(request.QualityTier))
+        {
+            errorMessage = "El nivel de calidad no es válido.";
+            return false;
+        }
+
+        if (!Enum.IsDefined(request.OutputFormat))
+        {
+            errorMessage = "El formato de audio no es válido.";
+            return false;
+        }
+
+        if (!Enum.IsDefined(request.AuthMode))
+        {
+            errorMessage = "El modo de autenticación no es válido.";
+            return false;
+        }
+
         errorMessage = string.Empty;
         return true;
     }
@@ -249,9 +388,15 @@ public sealed class YtDlpEngine : IDownloadEngine
         try
         {
             outputDirectory = Path.GetFullPath(request.OutputDirectory.Trim());
-            cookiesFilePath = string.IsNullOrWhiteSpace(request.CookiesFilePath)
-                ? null
-                : Path.GetFullPath(request.CookiesFilePath.Trim());
+
+            // Solo se resuelve la ruta de cookies cuando el modo activo la usa,
+            // para que una ruta antigua no bloquee las descargas anónimas o con
+            // cookies del navegador.
+            cookiesFilePath =
+                request.AuthMode == PreferredAuthMode.CookiesFile &&
+                !string.IsNullOrWhiteSpace(request.CookiesFilePath)
+                    ? Path.GetFullPath(request.CookiesFilePath.Trim())
+                    : null;
             errorMessage = string.Empty;
             return true;
         }
@@ -265,27 +410,33 @@ public sealed class YtDlpEngine : IDownloadEngine
         }
     }
 
-    private static string? FindDownloadedAudioFile(string workspaceDirectory) =>
+    private static string[] FindDownloadedAudioFiles(
+        string workspaceDirectory,
+        AudioOutputFormat outputFormat) =>
         Directory
-            .EnumerateFiles(workspaceDirectory, "*.mp3", SearchOption.AllDirectories)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
+            .EnumerateFiles(workspaceDirectory, "*", SearchOption.AllDirectories)
+            .Where(file => outputFormat == AudioOutputFormat.Mp3
+                ? string.Equals(
+                    Path.GetExtension(file),
+                    Mp3Extension,
+                    StringComparison.OrdinalIgnoreCase)
+                : AudioExtensions.Contains(Path.GetExtension(file)))
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
-    private static string BuildErrorMessage(ExternalProcessResult result)
+    private static string CombineProcessOutput(ExternalProcessResult result)
     {
-        var errorText = string.IsNullOrWhiteSpace(result.StandardError)
-            ? result.StandardOutput
-            : result.StandardError;
+        if (string.IsNullOrWhiteSpace(result.StandardError))
+        {
+            return result.StandardOutput;
+        }
 
-        var lines = errorText.Split(
-            new[] { '\r', '\n' },
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (string.IsNullOrWhiteSpace(result.StandardOutput))
+        {
+            return result.StandardError;
+        }
 
-        var detail = string.Join(" ", lines.TakeLast(4));
-
-        return string.IsNullOrWhiteSpace(detail)
-            ? $"yt-dlp finalizó con código {result.ExitCode}."
-            : $"yt-dlp finalizó con código {result.ExitCode}: {detail}";
+        return $"{result.StandardError}{Environment.NewLine}{result.StandardOutput}";
     }
 
     private static void ReportProgress(

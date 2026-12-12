@@ -10,4 +10,8 @@ public sealed record DownloadRequest(
     string Url,
     string OutputDirectory,
     FileNamingFormat NamingFormat = FileNamingFormat.ArtistAndTrack,
-    string? CookiesFilePath = null);
+    string? CookiesFilePath = null,
+    AudioQualityTier QualityTier = AudioQualityTier.Maximum,
+    AudioOutputFormat OutputFormat = AudioOutputFormat.Mp3,
+    PreferredAuthMode AuthMode = PreferredAuthMode.Anonymous,
+    string? BrowserForCookies = null);

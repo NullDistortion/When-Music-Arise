@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using WhenMusicArise.Application.Settings;
 using WhenMusicArise.Domain.Entities;
+using WhenMusicArise.Domain.Enums;
 using WhenMusicArise.Presentation.Messages;
 using WhenMusicArise.Presentation.Services;
 
@@ -15,6 +16,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IConfirmationService _confirmationService;
 
     private bool _isLoaded;
+    private bool _isSynchronizingAuthOptions;
 
     [ObservableProperty]
     private AppSettings _settings = new();
@@ -37,6 +39,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasErrorMessage))]
     private string? _errorMessage;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBrowserAuthSelected))]
+    [NotifyPropertyChangedFor(nameof(IsCookiesFileAuthSelected))]
+    [NotifyPropertyChangedFor(nameof(IsAnonymousAuthSelected))]
+    private AuthModeOption _selectedAuthModeOption;
+
+    [ObservableProperty]
+    private BrowserOption _selectedBrowserOption;
+
     public SettingsViewModel(
         IAppSettingsService settingsService,
         IFilePickerService filePickerService,
@@ -46,13 +57,57 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _filePickerService = filePickerService;
         _confirmationService = confirmationService;
         DefaultConfigDirectory = _settingsService.DefaultConfigDirectory;
+
+        AuthModeOptions =
+        [
+            new(
+                PreferredAuthMode.Anonymous,
+                "Anónimo (por defecto)",
+                "No envía cookies. Funciona con la mayoría del contenido público."),
+            new(
+                PreferredAuthMode.BrowserCookies,
+                "Cookies del navegador",
+                "Reutiliza la sesión del navegador. Recomendado: Firefox en Windows."),
+            new(
+                PreferredAuthMode.CookiesFile,
+                "Archivo cookies.txt",
+                "Usa un archivo exportado manualmente desde una cuenta secundaria.")
+        ];
+
+        BrowserOptions =
+        [
+            new("firefox", "Firefox (recomendado)"),
+            new("chrome", "Chrome"),
+            new("edge", "Edge"),
+            new("brave", "Brave"),
+            new("chromium", "Chromium"),
+            new("opera", "Opera"),
+            new("vivaldi", "Vivaldi"),
+            new("safari", "Safari")
+        ];
+
+        _selectedAuthModeOption = AuthModeOptions[0];
+        _selectedBrowserOption = BrowserOptions[0];
     }
+
+    public IReadOnlyList<AuthModeOption> AuthModeOptions { get; }
+
+    public IReadOnlyList<BrowserOption> BrowserOptions { get; }
 
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
 
     public bool HasErrorMessage => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public string DefaultConfigDirectoryHint => $"Predeterminada: {DefaultConfigDirectory}";
+
+    public bool IsAnonymousAuthSelected =>
+        SelectedAuthModeOption.Value == PreferredAuthMode.Anonymous;
+
+    public bool IsBrowserAuthSelected =>
+        SelectedAuthModeOption.Value == PreferredAuthMode.BrowserCookies;
+
+    public bool IsCookiesFileAuthSelected =>
+        SelectedAuthModeOption.Value == PreferredAuthMode.CookiesFile;
 
     /// <summary>Carga los ajustes la primera vez que se abre la sección.</summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -100,11 +155,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
+        if (!ValidateAuthenticationSettings())
+        {
+            return;
+        }
+
         IsBusy = true;
         ClearFeedback();
 
         try
         {
+            // La vista de Descargas guarda estas preferencias al instante. Se
+            // conservan las más recientes para que guardar el acceso o las
+            // rutas no las revierta a valores antiguos.
+            var persisted = await _settingsService.LoadAsync(cancellationToken);
+            Settings.NamingFormat = persisted.NamingFormat;
+            Settings.PreferredQualityTier = persisted.PreferredQualityTier;
+            Settings.PreferredOutputFormat = persisted.PreferredOutputFormat;
+
             var activeDirectory = await _settingsService.SaveAsync(
                 Settings,
                 ConfigDirectory,
@@ -143,8 +211,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         var confirmed = await _confirmationService.ConfirmAsync(
             "Restablecer configuración",
-            "Se eliminarán todos los ajustes guardados (rutas, saludo y preferencias) " +
-            "y se volverá a la carpeta de configuración predeterminada.\n\n¿Deseas continuar?",
+            "Se eliminarán todos los ajustes guardados (rutas, saludo, preferencias de " +
+            "descarga y acceso) y se volverá a la carpeta de configuración predeterminada.\n\n" +
+            "¿Deseas continuar?",
             "Sí, restablecer",
             "Cancelar");
 
@@ -208,6 +277,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task BrowseCookiesFileAsync(CancellationToken cancellationToken)
+    {
+        var selected = await _filePickerService.PickCookiesFileAsync(
+            "Seleccionar archivo cookies.txt",
+            Settings.CookiesFilePath,
+            cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(selected))
+        {
+            ReplaceSettings(settings => settings.CookiesFilePath = selected);
+        }
+    }
+
+    [RelayCommand]
     private async Task BrowseConfigDirectoryAsync(CancellationToken cancellationToken)
     {
         var selected = await _filePickerService.PickFolderAsync(
@@ -227,6 +310,81 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ConfigDirectory = DefaultConfigDirectory;
     }
 
+    partial void OnSettingsChanged(AppSettings value) => SynchronizeAuthOptions();
+
+    partial void OnSelectedAuthModeOptionChanged(AuthModeOption value)
+    {
+        if (_isSynchronizingAuthOptions || value is null)
+        {
+            return;
+        }
+
+        Settings.PreferredAuthMode = value.Value;
+    }
+
+    partial void OnSelectedBrowserOptionChanged(BrowserOption value)
+    {
+        if (_isSynchronizingAuthOptions || value is null)
+        {
+            return;
+        }
+
+        Settings.BrowserForCookies = value.Key;
+    }
+
+    private void SynchronizeAuthOptions()
+    {
+        _isSynchronizingAuthOptions = true;
+        try
+        {
+            SelectedAuthModeOption = AuthModeOptions.FirstOrDefault(
+                option => option.Value == Settings.PreferredAuthMode)
+                ?? AuthModeOptions[0];
+
+            SelectedBrowserOption = BrowserOptions.FirstOrDefault(
+                option => string.Equals(
+                    option.Key,
+                    Settings.BrowserForCookies,
+                    StringComparison.OrdinalIgnoreCase))
+                ?? BrowserOptions[0];
+        }
+        finally
+        {
+            _isSynchronizingAuthOptions = false;
+        }
+    }
+
+    private bool ValidateAuthenticationSettings()
+    {
+        if (Settings.PreferredAuthMode == PreferredAuthMode.BrowserCookies)
+        {
+            var browser = SelectedBrowserOption?.Key ?? "firefox";
+            Settings.BrowserForCookies = browser;
+            return true;
+        }
+
+        if (Settings.PreferredAuthMode != PreferredAuthMode.CookiesFile)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(Settings.CookiesFilePath))
+        {
+            ErrorMessage = "Selecciona un archivo cookies.txt o cambia el modo de acceso a " +
+                           "«Anónimo» o «Cookies del navegador».";
+            return false;
+        }
+
+        if (!File.Exists(Settings.CookiesFilePath.Trim()))
+        {
+            ErrorMessage = $"El archivo de cookies no existe: {Settings.CookiesFilePath.Trim()}";
+            return false;
+        }
+
+        Settings.CookiesFilePath = Settings.CookiesFilePath.Trim();
+        return true;
+    }
+
     private void ReplaceSettings(Action<AppSettings> update)
     {
         var updated = Settings.Clone();
@@ -240,3 +398,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ErrorMessage = null;
     }
 }
+
+/// <summary>Modo de acceso a contenido restringido.</summary>
+public sealed record AuthModeOption(
+    PreferredAuthMode Value,
+    string Label,
+    string Description);
+
+/// <summary>Navegador cuya sesión se reutilizará para extraer cookies.</summary>
+public sealed record BrowserOption(string Key, string Label);

@@ -82,6 +82,46 @@ public sealed class StorageProviderFilePicker : IFilePickerService
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
+    public async Task<string?> PickCookiesFileAsync(
+        string title,
+        string? suggestedPath = null,
+        CancellationToken cancellationToken = default)
+    {
+        var topLevel = GetTopLevel();
+        if (topLevel is null)
+        {
+            return null;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var options = new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Archivo de cookies")
+                {
+                    Patterns = ["*.txt"]
+                },
+                new FilePickerFileType("Todos los archivos")
+                {
+                    Patterns = ["*"]
+                }
+            ]
+        };
+
+        var suggestedFolder = await TryGetSuggestedFolderAsync(topLevel, suggestedPath);
+        if (suggestedFolder is not null)
+        {
+            options.SuggestedStartLocation = suggestedFolder;
+        }
+
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(options);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
     private static TopLevel? GetTopLevel() =>
         Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow

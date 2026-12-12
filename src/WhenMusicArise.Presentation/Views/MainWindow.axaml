@@ -85,7 +85,7 @@
             Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
       <TextBlock Classes="muted"
                  FontSize="12"
-                 Text="Fase 2 — Motor de descarga, staging y cancelación atómica" />
+                 Text="Fase 3 — Fuentes múltiples, autenticación y errores accionables" />
     </Border>
 
   </Grid>

@@ -11,7 +11,7 @@ Clean Architecture, SOLID y MVVM.
 | **00** | Arquitectura maestra, solución Clean Architecture, MVVM, DI y CI | ✅ Implementada |
 | **01** | Dominio, persistencia JSON y asistente de primer inicio | ✅ Implementada |
 | **02** | Motor `yt-dlp`, staging y cancelación atómica | ✅ Implementada |
-| **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ⏳ Pendiente |
+| **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ✅ Implementada |
 | **04** | Auto-actualizador de binarios con verificación SHA-256 | ⏳ Pendiente |
 | **05** | Temas WCAG, layouts y Strategy para etiquetadores | ⏳ Pendiente |
 | **06** | Purga de Python y cierre definitivo de la migración | ⏳ Pendiente |
@@ -106,6 +106,8 @@ Si el archivo no existe o contiene JSON malformado, la aplicación arranca con v
 automáticamente **Configuración** para revisar las rutas; al guardar con una carpeta distinta, los
 ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El restablecimiento de
 fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
+El archivo también conserva el formato de nombrado, la calidad y el formato de audio preferidos, y
+la configuración de acceso (modo, navegador y ruta de `cookies.txt`).
 
 ## Recomendaciones para el Nombrado Automático
 
@@ -122,6 +124,41 @@ incluir `artist`, `track` y `album` en sus metadatos, por lo que producen el res
 Para subidas de artistas y resubidas de terceros, el motor limpia el título, elimina sufijos como
 `// [subtitulado español]` o `(Official Video)` y extrae `Artista - Canción` cuando esos campos no
 vienen estructurados.
+
+## Fuentes compatibles y acceso a contenido restringido
+
+La vista de **Descargas** detecta la plataforma a partir del enlace pegado y aplica la estrategia
+correspondiente sin configuración adicional:
+
+| Fuente | Comportamiento |
+| :--- | :--- |
+| **YouTube / YouTube Music** | Vídeos individuales y playlists mediante el extractor nativo de `yt-dlp`. |
+| **SoundCloud** | Pistas y sets, con selectores de calidad ajustados a los bitrates de la plataforma. |
+| **Bandcamp / Archive.org / Jamendo** | Audio libre mediante los extractores nativos de `yt-dlp`. |
+| **Spotify** | Solo se leen metadatos públicos (página/oEmbed); la pista se busca como `ytsearch1:<Artista> - <Título>` en YouTube Music. En álbumes y playlists la búsqueda es por nombre y el resultado es una aproximación. La app nunca descarga audio de Spotify ni elude su DRM, y muestra un aviso explícito en la UI. |
+| **Otras URLs HTTP(S)** | Estrategia genérica de último recurso para cualquier sitio compatible con `yt-dlp`. |
+
+En todas las fuentes se puede elegir **Máxima / Equilibrada / Ligera** y **MP3 / Original**. La
+opción **Original** conserva el contenedor nativo (Opus, M4A, etc.) sin recodificar; **MP3**
+convierte con `ffmpeg` y ajusta la calidad de codificación.
+
+### Autenticación (contenido +18, privado o bloqueos 403)
+
+**Configuración > Acceso y Sesiones** ofrece tres modos:
+
+1. **Anónimo** (predeterminado): no envía cookies.
+2. **Cookies del navegador**: usa `--cookies-from-browser`. **Firefox** es la opción recomendada en
+   Windows porque evita los bloqueos de *App-Bound Encryption* de Chromium. Antes de descargar con
+   Chrome, Edge o Brave, la app comprueba con `Process.GetProcessesByName` que el navegador esté
+   completamente cerrado (incluidos sus procesos en segundo plano) y, si no lo está, detiene el
+   arranque con instrucciones para cerrarlo o cambiar a Firefox.
+3. **Archivo `cookies.txt`**: usa `--cookies <ruta>`. Se recomienda exportar las cookies desde una
+   ventana de incógnito con una cuenta secundaria para reducir la rotación de sesión.
+
+Los fallos de `yt-dlp` se clasifican como **restricción de edad (+18)**, **bloqueo de bot/firma
+(HTTP 403)**, **contenido privado o de miembros**, **restricción geográfica** o **contenido no
+disponible**. Los errores que requieren sesión muestran una explicación en español y un botón para
+abrir directamente la configuración de acceso.
 
 ## Convenciones obligatorias
 
