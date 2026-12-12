@@ -7,7 +7,8 @@ Implementaciones concretas de los contratos de `Domain` y `Application`.
 | Carpeta prevista | Contenido | Fase | Estado |
 | :--- | :--- | :--- | :--- |
 | `Configuration/` | `SystemConfigPathResolver`, `JsonSettingsRepository` | 1 | ✅ Implementada |
-| `Downloads/` | `YtDlpEngine`, `YtDlpOutputParser`, `StagingManager` | 2 | ⏳ Pendiente |
+| `Downloads/` | `YtDlpEngine`, `YtDlpArgumentBuilder`, `YtDlpProgressParser`, `StagingWorkspaceManager` | 2 | ✅ Implementada |
+| `Processes/` | `SystemExternalProcessRunner`, `ProcessTreeKiller`, `ShellExternalProcessLauncher` | 2 | ✅ Implementada |
 | `Sources/` | Estrategias YouTube, SoundCloud, Bandcamp, Spotify, fallback | 3 | ⏳ Pendiente |
 | `Authentication/` | Cookies de navegador/archivo, clasificador de errores | 3 | ⏳ Pendiente |
 | `Updates/` | GitHub Releases, verificación SHA-256, manifest | 4 | ⏳ Pendiente |
@@ -21,4 +22,5 @@ Implementaciones concretas de los contratos de `Domain` y `Application`.
 - Rutas multiplataforma con `Environment.SpecialFolder` y `Path.Combine`.
 - Pruebas en `WhenMusicArise.Infrastructure.Tests`.
 
-> `Configuration/` está completa en la Fase 1; el resto se implementa en las Fases 2 a 5.
+> `Configuration/`, `Downloads/` y `Processes/` están completos tras la Fase 2; el resto se
+> implementa en las Fases 3 a 5.

@@ -48,6 +48,27 @@ public sealed class AppSettingsServiceTests
     }
 
     [Fact]
+    public async Task SaveAsync_without_config_directory_saves_to_active_location()
+    {
+        var repository = new FakeSettingsRepository();
+        var pathResolver = new FakeConfigPathResolver("default-config");
+        var service = new AppSettingsService(repository, pathResolver);
+        var settings = new AppSettings
+        {
+            DownloadDirectory = "D:\\Music",
+            NamingFormat = FileNamingFormat.TrackOnly
+        };
+
+        await service.SaveAsync(settings);
+
+        Assert.Equal(1, repository.SaveCalls);
+        Assert.Equal(0, pathResolver.SetActiveCalls);
+        Assert.Equal(0, pathResolver.ResetCalls);
+        Assert.Equal("D:\\Music", repository.StoredSettings.DownloadDirectory);
+        Assert.Equal(FileNamingFormat.TrackOnly, repository.StoredSettings.NamingFormat);
+    }
+
+    [Fact]
     public async Task ResetAllAsync_clears_active_and_default_settings_and_returns_factory_values()
     {
         var repository = new FakeSettingsRepository

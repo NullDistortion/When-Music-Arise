@@ -85,7 +85,7 @@
             Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
       <TextBlock Classes="muted"
                  FontSize="12"
-                 Text="Fase 1 · Configuración persistente y primer inicio" />
+                 Text="Fase 2 — Motor de descarga, staging y cancelación atómica" />
     </Border>
 
   </Grid>

@@ -78,7 +78,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Sett
         {
             var hasSavedSettings = await _settingsService.HasSavedSettingsAsync(cancellationToken);
             var settings = await _settingsService.LoadAsync(cancellationToken);
-            ApplyGreeting(settings);
+            ApplySettings(settings);
 
             if (!hasSavedSettings)
             {
@@ -147,12 +147,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IRecipient<Sett
     {
         if (Dispatcher.UIThread.CheckAccess())
         {
-            ApplyGreeting(message.Settings);
+            ApplySettings(message.Settings);
         }
         else
         {
-            Dispatcher.UIThread.Post(() => ApplyGreeting(message.Settings));
+            Dispatcher.UIThread.Post(() => ApplySettings(message.Settings));
         }
+    }
+
+    private void ApplySettings(AppSettings settings)
+    {
+        ApplyGreeting(settings);
+        Downloads.ApplySettings(settings);
     }
 
     private void ApplyGreeting(AppSettings settings)

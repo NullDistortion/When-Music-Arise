@@ -168,6 +168,11 @@ public sealed class JsonSettingsRepository : ISettingsRepository
             settings.PreferredAuthMode = PreferredAuthMode.Anonymous;
         }
 
+        if (!Enum.IsDefined(settings.NamingFormat))
+        {
+            settings.NamingFormat = FileNamingFormat.ArtistAndTrack;
+        }
+
         return settings;
     }
 

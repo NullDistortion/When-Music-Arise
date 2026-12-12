@@ -49,6 +49,12 @@ public sealed class AppSettingsService : IAppSettingsService
         return await _configPathResolver.ResolveActiveDirectoryAsync(cancellationToken);
     }
 
+    public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _settingsRepository.SaveAsync(settings, cancellationToken);
+    }
+
     public async Task<AppSettings> ResetAllAsync(CancellationToken cancellationToken = default)
     {
         // 1) Borra los ajustes de la carpeta activa (puede ser una carpeta personalizada).

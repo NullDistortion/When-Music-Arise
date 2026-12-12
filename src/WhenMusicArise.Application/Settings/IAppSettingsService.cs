@@ -30,6 +30,12 @@ public interface IAppSettingsService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Guarda los ajustes en la carpeta activa sin modificar el puntero de
+    /// configuración. Se usa para preferencias que cambian desde otras vistas.
+    /// </summary>
+    Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Borra los ajustes de la carpeta activa, elimina el puntero de
     /// configuración y devuelve los valores de fábrica.
     /// </summary>

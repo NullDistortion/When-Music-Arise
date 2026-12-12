@@ -10,10 +10,11 @@ Clean Architecture, SOLID y MVVM.
 | :--- | :--- | :--- |
 | **00** | Arquitectura maestra, solución Clean Architecture, MVVM, DI y CI | ✅ Implementada |
 | **01** | Dominio, persistencia JSON y asistente de primer inicio | ✅ Implementada |
-| **02** | Motor `yt-dlp`, staging y cancelación atómica | ⏳ Pendiente |
+| **02** | Motor `yt-dlp`, staging y cancelación atómica | ✅ Implementada |
 | **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ⏳ Pendiente |
 | **04** | Auto-actualizador de binarios con verificación SHA-256 | ⏳ Pendiente |
 | **05** | Temas WCAG, layouts y Strategy para etiquetadores | ⏳ Pendiente |
+| **06** | Purga de Python y cierre definitivo de la migración | ⏳ Pendiente |
 
 La hoja de ruta completa está en [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md).
 La aplicación Python original permanece en `main.py` / `src/` como referencia funcional hasta completar la migración.
@@ -54,7 +55,8 @@ Las pruebas `LayerDependencyTests` de cada proyecto verifican estas reglas en ti
 
 - [.NET SDK 11.0.100+](https://dotnet.microsoft.com/download) (el proyecto apunta a `net11.0`).
 - Windows, Linux o macOS para ejecutar la interfaz Avalonia.
-- Para las fases 2-5: `yt-dlp`, `ffmpeg` y `deno` (la propia app los gestionará en la Fase 4).
+- Para descargar audio: `yt-dlp` y `ffmpeg` disponibles en el `PATH` o junto al ejecutable
+  (la app los gestionará automáticamente en la Fase 4).
 
 ## Compilar, probar y ejecutar
 
@@ -105,6 +107,22 @@ automáticamente **Configuración** para revisar las rutas; al guardar con una c
 ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El restablecimiento de
 fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
 
+## Recomendaciones para el Nombrado Automático
+
+La vista de **Descargas** permite elegir cómo se nombrarán los archivos terminados:
+
+| Formato | Resultado | Cuándo usarlo |
+| :--- | :--- | :--- |
+| **Artista - Canción** | `Artista - Canción.mp3` | Recomendado para la mayoría de descargas. |
+| **Artista - Canción - Álbum** | `Artista - Canción - Álbum.mp3` o `Artista - Canción.mp3` | Añade el álbum solo cuando `yt-dlp` lo detecta. |
+| **Canción** | `Canción.mp3` | Colecciones simples; si el nombre se repite se añade `(1)`, `(2)`, etc. |
+
+Los *Art Tracks* oficiales de YouTube Music (los que muestran `Provided to YouTube by...`) suelen
+incluir `artist`, `track` y `album` en sus metadatos, por lo que producen el resultado más completo.
+Para subidas de artistas y resubidas de terceros, el motor limpia el título, elimina sufijos como
+`// [subtitulado español]` o `(Official Video)` y extrae `Artista - Canción` cuando esos campos no
+vienen estructurados.
+
 ## Convenciones obligatorias
 
 1. **MVVM exclusivo** con `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).
@@ -131,3 +149,4 @@ a `main` y cada *pull request*.
 | [`Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Fuentes múltiples y autenticación |
 | [`Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Auto-actualizador seguro |
 | [`Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas, layouts y etiquetadores |
+| [`Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md`](Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga de Python y cierre de la migración |

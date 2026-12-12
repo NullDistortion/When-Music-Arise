@@ -37,6 +37,7 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         var settings = await _repository.LoadAsync();
 
         Assert.Equal(_musicDirectory, settings.DownloadDirectory);
+        Assert.Equal(FileNamingFormat.ArtistAndTrack, settings.NamingFormat);
         Assert.Equal(string.Empty, settings.TaggerExecutablePath);
         Assert.Equal(string.Empty, settings.SelectedTaggerId);
         Assert.Null(settings.UserDisplayName);
@@ -52,6 +53,7 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         var original = new AppSettings
         {
             DownloadDirectory = Path.Combine(_rootDirectory, "Downloads"),
+            NamingFormat = FileNamingFormat.ArtistTrackAndAlbum,
             TaggerExecutablePath = Path.Combine(_rootDirectory, "picard.exe"),
             SelectedTaggerId = "musicbrainz-picard",
             UserDisplayName = "  Ada Lovelace  ",
@@ -65,6 +67,7 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         var loaded = await _repository.LoadAsync();
 
         Assert.Equal(original.DownloadDirectory, loaded.DownloadDirectory);
+        Assert.Equal(FileNamingFormat.ArtistTrackAndAlbum, loaded.NamingFormat);
         Assert.Equal(original.TaggerExecutablePath, loaded.TaggerExecutablePath);
         Assert.Equal(original.SelectedTaggerId, loaded.SelectedTaggerId);
         Assert.Equal("Ada Lovelace", loaded.UserDisplayName);
@@ -83,6 +86,7 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
         var settings = await _repository.LoadAsync();
 
         Assert.Equal(_musicDirectory, settings.DownloadDirectory);
+        Assert.Equal(FileNamingFormat.ArtistAndTrack, settings.NamingFormat);
         Assert.True(settings.ShowWelcomeGreeting);
         Assert.Equal(PreferredAuthMode.Anonymous, settings.PreferredAuthMode);
     }

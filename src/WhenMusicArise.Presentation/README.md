@@ -8,6 +8,8 @@ Aplicación de escritorio Avalonia UI (v11) con patrón MVVM.
 - Composition root (DI) en `App.axaml.cs` / `DependencyInjection/`.
 - Navegación principal **Descargas / Configuración / Apariencia / Abrir Etiquetador** y
   `SettingsView` con selección nativa de rutas mediante `TopLevel.StorageProvider` (Fase 1).
+- `DownloadsView` con URL, formato de nombrado persistente, progreso y comandos de descarga y
+  cancelación (Fase 2).
 - Temas, estilos, converters y recursos visuales (Fase 5).
 
 ## Reglas
@@ -24,4 +26,5 @@ Aplicación de escritorio Avalonia UI (v11) con patrón MVVM.
 dotnet run --project src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj
 ```
 
-> La ventana base se implementó en la Fase 00 y la navegación con configuración persistente en la Fase 1.
+> La ventana base se implementó en la Fase 00, la navegación con configuración persistente en la
+> Fase 1 y el flujo de descargas en la Fase 2.

@@ -8,6 +8,8 @@ public sealed class AppSettings
 {
     public string DownloadDirectory { get; set; } = string.Empty;
 
+    public Enums.FileNamingFormat NamingFormat { get; set; } = Enums.FileNamingFormat.ArtistAndTrack;
+
     public string TaggerExecutablePath { get; set; } = string.Empty;
 
     public string SelectedTaggerId { get; set; } = string.Empty;
