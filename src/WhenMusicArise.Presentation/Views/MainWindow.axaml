@@ -69,12 +69,23 @@
                    Foreground="White"
                    Text="{Binding NotificationMessage}"
                    TextWrapping="Wrap" />
-        <Button Grid.Column="1"
-                Padding="8,2"
-                Background="Transparent"
-                Command="{Binding DismissNotificationCommand}"
-                Content="Cerrar"
-                Foreground="White" />
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+          <Button Padding="10,4"
+                  Background="White"
+                  Foreground="#1F6FEB"
+                  FontWeight="SemiBold"
+                  Command="{Binding UpdateEngineCommand}"
+                  Content="{Binding EngineUpdateActionLabel}"
+                  IsVisible="{Binding IsEngineUpdateActionVisible}" />
+          <Button Padding="8,2"
+                  Background="Transparent"
+                  Command="{Binding DismissNotificationCommand}"
+                  Content="Cerrar"
+                  Foreground="White" />
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -85,7 +96,7 @@
             Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
       <TextBlock Classes="muted"
                  FontSize="12"
-                 Text="Fase 3 — Fuentes múltiples, autenticación y errores accionables" />
+                 Text="Fase 4 — Auto-actualizador de binarios con verificación SHA-256" />
     </Border>
 
   </Grid>

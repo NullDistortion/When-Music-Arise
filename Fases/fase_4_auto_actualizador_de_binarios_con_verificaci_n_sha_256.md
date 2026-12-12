@@ -49,6 +49,54 @@ Evitar que la aplicación quede obsoleta por cambios en YouTube implementando un
 ---
 
 ## 4. Criterios de Aceptación
-- [ ] El arranque de la app no se congela mientras consulta actualizaciones en GitHub.
-- [ ] La actualización de `yt-dlp` valida SHA-256 antes de reemplazar el binario y asigna `+x` en sistemas Unix.
-- [ ] El usuario puede ver la versión actual del motor y forzar una comprobación manual desde Configuración.
+- [x] El arranque de la app no se congela mientras consulta actualizaciones en GitHub.
+- [x] La actualización de `yt-dlp` valida SHA-256 antes de reemplazar el binario y asigna `+x` en sistemas Unix.
+- [x] El usuario puede ver la versión actual del motor y forzar una comprobación manual desde Configuración.
+
+---
+
+## 5. Estado de Implementación
+
+**Estado: ✅ Completada.**
+
+### Contratos y dominio
+- `IBinaryManager`, `BinaryKind`, `BinaryStatus`, `BinaryUpdateCheckResult`,
+  `BinaryUpdateProgress` y `BinaryUpdateResult` en Domain.
+- `IExternalLinkLauncher` en Application para la descarga asistida.
+- `ShellExternalLinkLauncher` en Infrastructure, limitado a enlaces HTTP(S).
+
+### Infraestructura
+- `BinaryPathResolver`: resuelve primero la carpeta gestionada, después junto al ejecutable y por
+  último el `PATH`; usa `%LOCALAPPDATA%\WhenMusicArise\bin` en Windows y
+  `~/.local/share/WhenMusicArise/bin` en Linux/macOS.
+- `BinaryManifestStore`: lectura tolerante y escritura atómica de `manifest.json` con versión,
+  fecha de instalación, última consulta, último release y `ETag`.
+- `GitHubReleaseParser` / `GitHubReleaseClient`: parseo de `tag_name` y assets, cabecera
+  `If-None-Match`, manejo de `304 Not Modified`, `User-Agent` propio y selección de asset por
+  `OSPlatform`/`Architecture`.
+- `BinaryIntegrityVerifier`: extrae el hash de `SHA2-256SUMS`, calcula el SHA-256 con
+  `SHA256.HashDataAsync`, elimina el temporal si no coincide y solo entonces promueve el binario con
+  `File.Move(..., overwrite: true)` y permisos `+x` en Unix.
+- `BinaryManager`: orquesta consulta, descarga con progreso, verificación, reemplazo, manifiesto y
+  diagnóstico de `yt-dlp`, `ffmpeg` y `deno`; un fallo de red no altera el arranque.
+- `YtDlpEngine` resuelve el ejecutable con un `Func<string>` en cada descarga, por lo que una
+  actualización surte efecto sin reiniciar la aplicación. La consulta de arranque se ejecuta con
+  `Task.Run` y publica el aviso mediante `Dispatcher.UIThread.Post`.
+
+### Interfaz
+- **Configuración > Estado del Motor** muestra semáforo `Instalado / Faltante`, versión, ruta,
+  resumen, `ProgressBar` durante la actualización y botones **Actualizar** o **Abrir descarga**.
+- **Buscar actualizaciones ahora** fuerza la consulta y respeta el `ETag`.
+- La notificación de la ventana principal incluye la advertencia de error 403 y la acción
+  **Actualizar ahora** / **Instalar ahora**.
+
+### Verificación
+- `GitHubReleaseParserTests`: 200/304, `ETag`, `User-Agent`, `403` y selección de assets por
+  plataforma/arquitectura.
+- `BinaryIntegrityVerifierTests`: hash válido promovido con `+x` en Unix; archivo alterado rechazado,
+  eliminado y binario anterior intacto; hash malformado rechazado.
+- `BinaryManagerTests`: actualización completa, fallo de integridad, release sin checksums,
+  intervalo mínimo, caché `ETag`, `304` y diagnóstico de binarios faltantes.
+- `dotnet build WhenMusicArise.sln --configuration Release`: 0 advertencias, 0 errores.
+- `dotnet test WhenMusicArise.sln --configuration Release --no-build`: **151 pruebas en verde**
+  (Domain 1, Application 7, Infrastructure 143).

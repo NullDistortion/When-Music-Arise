@@ -12,7 +12,7 @@ Clean Architecture, SOLID y MVVM.
 | **01** | Dominio, persistencia JSON y asistente de primer inicio | ✅ Implementada |
 | **02** | Motor `yt-dlp`, staging y cancelación atómica | ✅ Implementada |
 | **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ✅ Implementada |
-| **04** | Auto-actualizador de binarios con verificación SHA-256 | ⏳ Pendiente |
+| **04** | Auto-actualizador de binarios con verificación SHA-256 | ✅ Implementada |
 | **05** | Temas WCAG, layouts y Strategy para etiquetadores | ⏳ Pendiente |
 | **06** | Purga de Python y cierre definitivo de la migración | ⏳ Pendiente |
 
@@ -55,8 +55,9 @@ Las pruebas `LayerDependencyTests` de cada proyecto verifican estas reglas en ti
 
 - [.NET SDK 11.0.100+](https://dotnet.microsoft.com/download) (el proyecto apunta a `net11.0`).
 - Windows, Linux o macOS para ejecutar la interfaz Avalonia.
-- Para descargar audio: `yt-dlp` y `ffmpeg` disponibles en el `PATH` o junto al ejecutable
-  (la app los gestionará automáticamente en la Fase 4).
+- Para descargar audio: `yt-dlp` se descarga y actualiza automáticamente con verificación SHA-256;
+  `ffmpeg` y `deno` se detectan en la carpeta gestionada o en el `PATH` y, si faltan, la app ofrece
+  su descarga asistida desde **Configuración > Estado del Motor**.
 
 ## Compilar, probar y ejecutar
 
@@ -108,6 +109,35 @@ ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El re
 fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
 El archivo también conserva el formato de nombrado, la calidad y el formato de audio preferidos, y
 la configuración de acceso (modo, navegador y ruta de `cookies.txt`).
+
+## Auto-actualización del motor y binarios
+
+La aplicación mantiene sus propios ejecutables en una carpeta de usuario, nunca en `Program Files`
+ni en `/usr/bin`:
+
+- Windows: `%LOCALAPPDATA%\WhenMusicArise\bin`
+- Linux y macOS: `~/.local/share/WhenMusicArise/bin`
+
+El arranque consulta GitHub Releases en segundo plano, sin bloquear la ventana principal, y respeta
+un intervalo mínimo de 12 horas. La consulta envía `If-None-Match` con el `ETag` guardado para
+aprovechar las respuestas `304 Not Modified`. El archivo `manifest.json` de esa carpeta conserva la
+versión instalada, la fecha de la última consulta, el último release conocido y el `ETag`.
+
+Al actualizar `yt-dlp`:
+
+1. Se descarga el asset correspondiente a la plataforma (`yt-dlp.exe`, `yt-dlp_linux` o
+   `yt-dlp_macos`) junto con `SHA2-256SUMS`.
+2. El binario se guarda como `yt-dlp.download.tmp`.
+3. Se calcula su SHA-256 y se compara con el hash publicado. Si no coincide, el temporal se elimina
+   y el motor actual queda intacto.
+4. Solo si el hash es válido se reemplaza el ejecutable de forma atómica y, en Linux/macOS, se le
+   asignan permisos de ejecución.
+
+Si hay una versión nueva o falta el motor, la ventana principal muestra un aviso con la advertencia
+de que YouTube puede devolver error 403 y un botón para actualizar o instalar en ese momento.
+**Configuración > Estado del Motor** muestra la versión actual y el estado `Instalado / Faltante` de
+`yt-dlp`, `ffmpeg` y `deno`, permite forzar una comprobación manual y abre la página oficial de
+descarga cuando falta `ffmpeg` o `deno`.
 
 ## Recomendaciones para el Nombrado Automático
 

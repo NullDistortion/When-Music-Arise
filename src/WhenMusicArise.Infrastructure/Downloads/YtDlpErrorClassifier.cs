@@ -90,8 +90,9 @@ public sealed class YtDlpErrorClassifier
             return new DownloadError(
                 DownloadFailureKind.BotOrSignatureBlocked,
                 "El sitio bloqueó la solicitud (HTTP 403 o firma no válida).",
-                "Actualiza yt-dlp y comprueba que el runtime JS (deno) esté instalado. " +
-                "Si el bloqueo continúa, activa cookies en Configuración > Acceso y Sesiones.",
+                "Actualiza yt-dlp desde Configuración > Estado del Motor y comprueba que el " +
+                "runtime JS (deno) esté instalado. Si el bloqueo continúa, activa cookies en " +
+                "Configuración > Acceso y Sesiones.",
                 RequiresAuthenticationSetup: true,
                 detail);
         }

@@ -175,7 +175,7 @@
                      Text="YouTube, YouTube Music, SoundCloud, Bandcamp, Archive.org y Jamendo se descargan con yt-dlp. Spotify solo aporta metadatos públicos y se resuelve buscando la pista equivalente en YouTube Music, sin eludir DRM."
                      TextWrapping="Wrap" />
           <TextBlock Classes="muted"
-                     Text="La aplicación usa yt-dlp para descargar y ffmpeg para convertir a MP3. Mientras la Fase 4 no gestione los binarios, deben estar disponibles en el PATH del sistema o junto al ejecutable."
+                     Text="La aplicación descarga yt-dlp automáticamente con verificación SHA-256 y usa ffmpeg para convertir a MP3. Puedes revisar versiones, instalar dependencias y buscar actualizaciones en Configuración > Estado del Motor."
                      TextWrapping="Wrap" />
         </StackPanel>
       </Border>

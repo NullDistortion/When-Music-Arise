@@ -162,11 +162,11 @@ Comportamiento vigente:
 | **01** | [`fase_1_core_persistencia_y_primer_inicio.md`](fase_1_core_persistencia_y_primer_inicio.md) | Dominio, persistencia JSON atómica, navegación y primer inicio. | ✅ Completada |
 | **02** | [`fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md`](fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md) | `YtDlpEngine`, staging `.wma_staging`, cancelación del árbol de procesos, metadatos y `FileNamingFormat`. | ✅ Completada |
 | **03** | [`fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Estrategias YouTube, SoundCloud, Bandcamp, Spotify y autenticación con cookies. | ✅ Completada |
-| **04** | [`fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Actualizador de `yt-dlp`, `ffmpeg` y `deno` con verificación SHA-256. | ⏳ Pendiente |
+| **04** | [`fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Actualizador de `yt-dlp`, `ffmpeg` y `deno` con verificación SHA-256. | ✅ Completada |
 | **05** | [`fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas WCAG AA, layouts adaptativos y Strategy para etiquetadores. | ⏳ Pendiente |
 | **06** | [`fase_6_purga_de_python_y_cierre_de_migraci_n.md`](fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga total de Python y cierre definitivo de la migración. | ⏳ Pendiente (bloqueada por 01-05) |
 
-### Entregado en las fases 00, 01, 02 y 03
+### Entregado en las fases 00, 01, 02, 03 y 04
 
 - Solución con cuatro proyectos de producción y tres de pruebas, gobernada por `global.json`,
   `Directory.Build.props` y `Directory.Packages.props`.
@@ -197,11 +197,20 @@ Comportamiento vigente:
 - Selectores de calidad **Máxima / Equilibrada / Ligera** y formato **MP3 / Original** en todas las
   estrategias, persistidos en `AppSettings`, con soporte de colecciones y promoción de múltiples
   archivos de audio.
+- Auto-actualizador `IBinaryManager` con carpeta de usuario multiplataforma, `manifest.json` atómico
+  (versión, fecha y `ETag`) y consulta a GitHub Releases en segundo plano con intervalo de 12 horas,
+  `If-None-Match` y respuestas `304 Not Modified`.
+- Descarga de `yt-dlp` por plataforma/arquitectura, verificación obligatoria contra `SHA2-256SUMS`,
+  reemplazo atómico, permisos `+x` en Unix y conservación del binario anterior ante cualquier fallo
+  de integridad.
+- Diagnóstico `Instalado / Faltante` de `yt-dlp`, `ffmpeg` y `deno` en **Configuración > Estado del
+  Motor**, comprobación manual, progreso de actualización y descarga asistida de las dependencias
+  externas. La ventana principal avisa de nuevas versiones con la advertencia de error 403 y una
+  acción directa de instalación/actualización.
 
 ### Próximo paso
 
-La Fase 04 debe incorporar el auto-actualizador de binarios (`yt-dlp`, `ffmpeg` y `deno`) con
-descarga segura y verificación SHA-256, sin depender de que el usuario los instale manualmente.
+La Fase 05 debe abordar los temas WCAG AA, los layouts adaptativos y las estrategias de etiquetado.
 
 ---
 
@@ -213,13 +222,13 @@ La suite se ejecuta con:
 dotnet test WhenMusicArise.sln --configuration Release
 ```
 
-Estado verificado actual: **127 pruebas en verde** (0 errores, 0 omitidas).
+Estado verificado actual: **151 pruebas en verde** (0 errores, 0 omitidas).
 
 | Proyecto | Pruebas | Cobertura funcional |
 | :--- | :---: | :--- |
 | `WhenMusicArise.Domain.Tests` | 1 | Guarda de dependencias del dominio. |
 | `WhenMusicArise.Application.Tests` | 7 | Guarda de dependencias y 6 casos de uso de configuración. |
-| `WhenMusicArise.Infrastructure.Tests` | 119 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga, cancelación real de procesos, estrategias de fuente, autenticación, parser de Spotify y clasificación de errores. |
+| `WhenMusicArise.Infrastructure.Tests` | 143 | Arquitectura, persistencia, argumentos y progreso de `yt-dlp`, staging, motor de descarga, cancelación real de procesos, estrategias de fuente, autenticación, parser de Spotify, clasificación de errores, releases de GitHub, gestión de binarios e integridad SHA-256. |
 
 Reglas:
 

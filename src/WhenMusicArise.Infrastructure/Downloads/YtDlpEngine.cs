@@ -30,7 +30,7 @@ public sealed class YtDlpEngine : IDownloadEngine
     private readonly IMediaSourceResolver _sourceResolver;
     private readonly IAuthStrategyFactory _authStrategyFactory;
     private readonly YtDlpErrorClassifier _errorClassifier;
-    private readonly string _executablePath;
+    private readonly Func<string> _executablePathProvider;
 
     public YtDlpEngine(
         IExternalProcessRunner processRunner,
@@ -41,6 +41,32 @@ public sealed class YtDlpEngine : IDownloadEngine
         IAuthStrategyFactory authStrategyFactory,
         YtDlpErrorClassifier errorClassifier,
         string executablePath = DefaultExecutableName)
+        : this(
+            processRunner,
+            argumentBuilder,
+            progressParser,
+            stagingManager,
+            sourceResolver,
+            authStrategyFactory,
+            errorClassifier,
+            () => executablePath)
+    {
+    }
+
+    /// <summary>
+    /// Variante usada por la composición: resuelve el ejecutable en cada
+    /// descarga para que una actualización del binario surta efecto sin
+    /// reiniciar la aplicación.
+    /// </summary>
+    public YtDlpEngine(
+        IExternalProcessRunner processRunner,
+        YtDlpArgumentBuilder argumentBuilder,
+        YtDlpProgressParser progressParser,
+        StagingWorkspaceManager stagingManager,
+        IMediaSourceResolver sourceResolver,
+        IAuthStrategyFactory authStrategyFactory,
+        YtDlpErrorClassifier errorClassifier,
+        Func<string> executablePathProvider)
     {
         _processRunner = processRunner
             ?? throw new ArgumentNullException(nameof(processRunner));
@@ -56,9 +82,8 @@ public sealed class YtDlpEngine : IDownloadEngine
             ?? throw new ArgumentNullException(nameof(authStrategyFactory));
         _errorClassifier = errorClassifier
             ?? throw new ArgumentNullException(nameof(errorClassifier));
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
-        _executablePath = executablePath;
+        _executablePathProvider = executablePathProvider
+            ?? throw new ArgumentNullException(nameof(executablePathProvider));
     }
 
     public async Task<DownloadResult> DownloadAsync(
@@ -205,9 +230,12 @@ public sealed class YtDlpEngine : IDownloadEngine
             ExternalProcessResult processResult;
             try
             {
+                var executablePath = _executablePathProvider();
+                ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
+
                 processResult = await _processRunner.RunAsync(
                     new ExternalProcessRequest(
-                        _executablePath,
+                        executablePath,
                         arguments,
                         outputDirectory),
                     line =>
@@ -226,7 +254,8 @@ public sealed class YtDlpEngine : IDownloadEngine
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
-                var message = $"No se pudo ejecutar el motor de descarga: {ex.Message}";
+                var message = $"No se pudo ejecutar el motor de descarga: {ex.Message} " +
+                              "Revisa Configuración > Estado del Motor para instalarlo o actualizarlo.";
                 ReportFailure(progress, message);
                 return DownloadResult.Failure(message);
             }

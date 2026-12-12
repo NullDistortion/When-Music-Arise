@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using WhenMusicArise.Application.Processes;
 using WhenMusicArise.Application.Settings;
+using WhenMusicArise.Domain.Contracts;
 using WhenMusicArise.Domain.Entities;
+using WhenMusicArise.Domain.Enums;
 using WhenMusicArise.Presentation.Messages;
 
 namespace WhenMusicArise.Presentation.ViewModels;
@@ -15,6 +17,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
 {
     private readonly IAppSettingsService _settingsService;
     private readonly IExternalProcessLauncher _processLauncher;
+    private readonly IBinaryManager _binaryManager;
 
     private bool _initialized;
 
@@ -34,15 +37,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
     [NotifyPropertyChangedFor(nameof(IsNotificationVisible))]
     private string? _notificationMessage;
 
+    [ObservableProperty]
+    private bool _isEngineUpdateActionVisible;
+
+    [ObservableProperty]
+    private string _engineUpdateActionLabel = "Actualizar ahora";
+
+    [ObservableProperty]
+    private bool _isUpdatingEngine;
+
     public MainWindowViewModel(
         IAppSettingsService settingsService,
         IExternalProcessLauncher processLauncher,
+        IBinaryManager binaryManager,
         DownloadsViewModel downloadsViewModel,
         SettingsViewModel settingsViewModel,
         AppearanceViewModel appearanceViewModel)
     {
         _settingsService = settingsService;
         _processLauncher = processLauncher;
+        _binaryManager = binaryManager;
 
         Downloads = downloadsViewModel;
         Settings = settingsViewModel;
@@ -96,6 +110,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
         {
             ShowNotification($"No se pudo cargar la configuración: {ex.Message}");
         }
+
+        // La consulta a GitHub se ejecuta fuera del hilo de UI y nunca bloquea
+        // el arranque; si falla, se reintentará en la siguiente apertura.
+        _ = CheckEngineUpdateInBackgroundAsync();
     }
 
     [RelayCommand]
@@ -110,6 +128,63 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
 
     [RelayCommand]
     private void ShowAppearance() => CurrentViewModel = Appearance;
+
+    [RelayCommand]
+    private async Task UpdateEngineAsync(CancellationToken cancellationToken)
+    {
+        if (IsUpdatingEngine)
+        {
+            return;
+        }
+
+        IsUpdatingEngine = true;
+        IsEngineUpdateActionVisible = false;
+
+        var progress = new Progress<BinaryUpdateProgress>(value =>
+        {
+            NotificationMessage = value.StatusMessage;
+        });
+
+        try
+        {
+            var result = await _binaryManager.UpdateAsync(
+                BinaryKind.YtDlp,
+                progress,
+                cancellationToken);
+
+            if (result.WasCanceled)
+            {
+                ShowNotification(result.Message);
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                NotificationMessage = $"No se pudo actualizar el motor: {result.Message}";
+                EngineUpdateActionLabel = "Reintentar actualización";
+                IsEngineUpdateActionVisible = true;
+                return;
+            }
+
+            ShowNotification(
+                $"{result.Message} La próxima descarga usará la nueva versión.");
+            await Settings.RefreshEngineStatusAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            ShowNotification("Actualización del motor cancelada.");
+        }
+        catch (Exception ex)
+        {
+            NotificationMessage = $"No se pudo actualizar el motor: {ex.Message}";
+            EngineUpdateActionLabel = "Reintentar actualización";
+            IsEngineUpdateActionVisible = true;
+        }
+        finally
+        {
+            IsUpdatingEngine = false;
+        }
+    }
 
     [RelayCommand]
     private async Task OpenTaggerAsync(CancellationToken cancellationToken)
@@ -143,7 +218,51 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
     }
 
     [RelayCommand]
-    private void DismissNotification() => NotificationMessage = null;
+    private void DismissNotification()
+    {
+        NotificationMessage = null;
+        IsEngineUpdateActionVisible = false;
+    }
+
+    private async Task CheckEngineUpdateInBackgroundAsync()
+    {
+        try
+        {
+            var check = await Task
+                .Run(
+                    () => _binaryManager.CheckForUpdatesAsync(force: false),
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+
+            if (!check.IsUpdateAvailable ||
+                string.IsNullOrWhiteSpace(check.LatestVersion))
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() => ShowEngineUpdateNotice(check));
+        }
+        catch (Exception)
+        {
+            // La comprobación es oportunista: un fallo de red no debe alterar
+            // el arranque ni mostrar errores crudos al usuario.
+        }
+    }
+
+    private void ShowEngineUpdateNotice(BinaryUpdateCheckResult check)
+    {
+        var version = $"v{check.LatestVersion}";
+        NotificationMessage = check.IsInstalled
+            ? $"Hay una nueva versión del motor de descarga disponible ({version}). " +
+              "Si no actualizas, las descargas de YouTube pueden fallar con error 403. " +
+              "¿Deseas actualizar ahora?"
+            : $"El motor de descarga (yt-dlp) no está instalado. La versión disponible es {version}. " +
+              "Sin él, las descargas de YouTube fallarán con error 403. " +
+              "¿Deseas instalarlo ahora?";
+
+        EngineUpdateActionLabel = check.IsInstalled ? "Actualizar ahora" : "Instalar ahora";
+        IsEngineUpdateActionVisible = true;
+    }
 
     public void Receive(SettingsSavedMessage message)
     {
@@ -193,6 +312,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase,
 
     private void ShowNotification(string message)
     {
+        IsEngineUpdateActionVisible = false;
         NotificationMessage = message;
     }
 }
