@@ -54,9 +54,17 @@ Las pruebas `LayerDependencyTests` de cada proyecto verifican estas reglas en ti
 
 - [.NET SDK 11.0.100+](https://dotnet.microsoft.com/download) (el proyecto apunta a `net11.0`).
 - Windows, Linux o macOS para ejecutar la interfaz Avalonia.
-- Para descargar audio: `yt-dlp` se descarga y actualiza automáticamente con verificación SHA-256;
-  `ffmpeg` y `deno` se detectan en la carpeta gestionada o en el `PATH` y, si faltan, la app ofrece
-  su descarga asistida desde **Configuración > Estado del Motor**.
+- **Binarios externos para descarga y conversión:**
+  - `yt-dlp`: se descarga y actualiza automáticamente desde la aplicación con verificación SHA-256.
+  - `ffmpeg`: necesario para convertir audio a MP3 y ajustar la calidad de codificación.
+  - [`deno`](https://deno.com/) *(runtime de JavaScript)*: dependencia requerida por `yt-dlp` para
+    ejecutar el código JavaScript del reproductor web de YouTube, resolver firmas/challenges
+    (`n-sig`) y extraer los formatos disponibles sin bloqueos HTTP 403 ni errores
+    `Unable to extract`.
+
+`ffmpeg` y `deno` no se descargan de forma automática; la aplicación los detecta en la carpeta
+gestionada, junto al ejecutable o en el `PATH` del sistema y, si faltan, ofrece un acceso directo
+a su página oficial de descarga desde **Configuración > Estado del Motor**.
 
 ## Compilar, probar y ejecutar
 
@@ -99,8 +107,8 @@ con esta prioridad:
 1. Variable de entorno `WMA_CONFIG_DIR`.
 2. Archivo puntero `config_dir.txt` dentro de la carpeta estándar.
 3. Carpeta estándar del sistema:
-   - Windows: `%APPDATA%\WhenMusicArise`.
-   - Linux y macOS: `~/.config/when-music-arise`.
+  - Windows: `%APPDATA%\WhenMusicArise`.
+  - Linux y macOS: `~/.config/when-music-arise`.
 
 Si el archivo no existe o contiene JSON malformado, la aplicación arranca con valores por defecto
 (carpeta de Música del sistema) sin mostrar errores crudos. En el primer inicio se abre
@@ -166,9 +174,24 @@ Al actualizar `yt-dlp`:
 
 Si hay una versión nueva o falta el motor, la ventana principal muestra un aviso con la advertencia
 de que YouTube puede devolver error 403 y un botón para actualizar o instalar en ese momento.
-**Configuración > Estado del Motor** muestra la versión actual y el estado `Instalado / Faltante` de
-`yt-dlp`, `ffmpeg` y `deno`, permite forzar una comprobación manual y abre la página oficial de
-descarga cuando falta `ffmpeg` o `deno`.
+
+### Dependencias externas (`ffmpeg` y `deno`)
+
+**Configuración > Estado del Motor** diagnostica la versión actual y el estado
+(`Instalado` / `No detectado`) de `yt-dlp`, `ffmpeg` y `deno`, permite forzar una comprobación
+manual y muestra el botón **Abrir descarga** hacia las páginas oficiales cuando faltan `ffmpeg` o
+`deno` (`https://deno.com/`).
+
+- **Rutas de búsqueda (`BinaryManager`):** la aplicación busca `ffmpeg` y `deno` en este orden:
+  1. La carpeta gestionada de binarios (`%LOCALAPPDATA%\WhenMusicArise\bin` en Windows o
+     `~/.local/share/WhenMusicArise/bin` en Linux/macOS).
+  2. El directorio junto al ejecutable de la aplicación.
+  3. La variable de entorno `PATH` del sistema.
+- **Por qué es necesario `deno`:** `WhenMusicArise` no ejecuta `deno` directamente ni pasa su ruta
+  por argumentos a `yt-dlp`. Es `yt-dlp` quien lo busca por su cuenta como runtime de JavaScript
+  para evaluar los scripts del reproductor web de YouTube y resolver desafíos de firma (`n-sig`) y
+  extracción de formatos. Sin un runtime JS disponible, las descargas desde YouTube pueden fallar
+  con errores HTTP 403 o `Unable to extract`.
 
 ## Recomendaciones para el Nombrado Automático
 
