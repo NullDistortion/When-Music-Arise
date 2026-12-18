@@ -3,6 +3,8 @@ When Music Arise V2/
 venv/
 bin/
 basement/
+obj/
+artifacts/
 __pycache__/
 .pytest_cache/
 *.pyc
