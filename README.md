@@ -1,273 +1,321 @@
-# When Music Arise
+# When Music Arise — rama `implementacioC#` (C#/.NET + Avalonia UI)
 
-Descargador de música de escritorio con integración de etiquetadores (MusicBrainz Picard y alternativas).
-Aplicación nativa **C# .NET 11 + Avalonia UI 11** con Clean Architecture, SOLID y MVVM.
+Aplicación de escritorio nativa escrita en **C#/.NET 11** con **Avalonia UI 11**, organizada con
+Clean Architecture, MVVM (`CommunityToolkit.Mvvm`) e inyección de dependencias. Permite descargar
+audio desde enlaces HTTP(S) mediante `yt-dlp`, convertirlo a MP3 o conservar el formato original,
+y abrir opcionalmente una herramienta de etiquetado.
 
-## Estado del proyecto
+Esta rama (`implementacioC#`) contiene la migración nativa en C#/.NET y no versiona código Python.
+La rama `main` conserva la implementación Python del proyecto. Ambas ramas comparten las
+convenciones de carpeta de configuración descritas más abajo, aunque usan archivos de estado con
+nombres distintos.
 
-| Fase | Entregable | Estado |
-| :--- | :--- | :--- |
-| **00** | Arquitectura maestra, solución Clean Architecture, MVVM, DI y CI | ✅ Implementada |
-| **01** | Dominio, persistencia JSON y asistente de primer inicio | ✅ Implementada |
-| **02** | Motor `yt-dlp`, staging y cancelación atómica | ✅ Implementada |
-| **03** | Fuentes múltiples (YouTube, SoundCloud, Bandcamp, Spotify) y autenticación | ✅ Implementada |
-| **04** | Auto-actualizador de binarios con verificación SHA-256 | ✅ Implementada |
-| **05** | Temas WCAG, layouts y Strategy para etiquetadores | ✅ Implementada |
-| **06** | Purga del código heredado y cierre definitivo de la migración | ✅ Implementada |
+## Requisitos
 
-La hoja de ruta completa está en [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md).
-El repositorio es 100 % nativo en C#: no contiene código heredado ni dependencias de otro lenguaje.
+- **SDK de .NET 11**. `global.json` solicita la versión `11.0.100` con
+  `"rollForward": "latestFeature"`, y `Directory.Build.props` fija `TargetFramework` en `net11.0`.
+- Windows, Linux o macOS para ejecutar la interfaz Avalonia de escritorio.
+- `Directory.Build.props` activa `Nullable`, `ImplicitUsings`, `Deterministic`,
+  `EnableNETAnalyzers`, `AnalysisLevel=latest`, `EnforceCodeStyleInBuild` y
+  `TreatWarningsAsErrors=true`; las advertencias hacen fallar la compilación.
+- Los proyectos no fijan `RuntimeIdentifier` ni `SelfContained`: `dotnet run` utiliza el SDK y el
+  runtime .NET 11 instalados. Las publicaciones autocontenidas se generan con
+  `dotnet publish --self-contained true`.
+- `WhenMusicArise.Presentation.csproj` genera un ejecutable `WinExe` llamado `WhenMusicArise`,
+  con `AvaloniaUseCompiledBindingsByDefault=true`, manifiesto de aplicación e icono propios.
+
+### Paquetes NuGet
+
+Las versiones se gestionan centralizadamente en `Directory.Packages.props`
+(`ManagePackageVersionsCentrally=true` y `CentralPackageTransitivePinningEnabled=true`):
+
+- **UI, MVVM y DI:** `Avalonia`, `Avalonia.Desktop`, `Avalonia.Themes.Fluent`,
+  `Avalonia.Fonts.Inter` y `Avalonia.Diagnostics` en `11.3.23` (`Avalonia.Diagnostics` solo se
+  referencia en `Debug`); `CommunityToolkit.Mvvm` en `8.4.2`; `Microsoft.Extensions.DependencyInjection`
+  en `11.0.1`.
+- **Etiquetado:** `TagLibSharp` en `2.3.0` (referenciado por `WhenMusicArise.Infrastructure`).
+- **Pruebas:** `coverlet.collector` en `6.0.4`, `Microsoft.NET.Test.Sdk` en `17.14.1`,
+  `xunit` en `2.9.3` y `xunit.runner.visualstudio` en `3.1.5`.
+
+### Binarios y herramientas externas
+
+- `yt-dlp` es el motor de descarga. La aplicación puede instalarlo o actualizarlo en su carpeta
+  gestionada desde GitHub Releases con verificación SHA-256, o detectarlo en las rutas indicadas
+  en la sección de binarios.
+- `ffmpeg` es necesario para la conversión de audio a MP3 (`-x --audio-format mp3`). La
+  aplicación no lo descarga ni actualiza; `BinaryManager` diagnostica su presencia y versión
+  (`ffmpeg -version`) y, si falta, ofrece abrir su página oficial
+  (`https://ffmpeg.org/download.html`).
+- `deno` se diagnostica como runtime de JavaScript ejecutando `deno --version`; la aplicación no
+  lo descarga ni actualiza y, si falta, ofrece abrir `https://deno.com/`.
+- MusicBrainz Picard, Mp3tag o Kid3 son opcionales y solo se necesitan si se elige una estrategia
+  externa de etiquetado.
+
+## Compilar, probar y ejecutar
+
+Desde la raíz del repositorio:
+
+```powershell
+dotnet restore WhenMusicArise.sln
+dotnet build WhenMusicArise.sln --configuration Release
+dotnet test WhenMusicArise.sln --configuration Release
+dotnet run --project src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj
+```
+
+Ejemplo de publicación autocontenida (el flujo de CI publica para `win-x64`, `linux-x64` y
+`osx-arm64`):
+
+```powershell
+dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
+  --configuration Release --runtime win-x64 --self-contained true `
+  --output artifacts/publish/win-x64
+```
 
 ## Estructura de la solución
 
 ```text
 WhenMusicArise.sln
-├── Directory.Build.props              # Propiedades comunes (net11.0, nullable, analyzers)
-├── Directory.Packages.props           # Gestión centralizada de versiones NuGet
+├── Directory.Build.props          # net11.0, nullable, analyzers, TreatWarningsAsErrors
+├── Directory.Packages.props       # Versiones NuGet centralizadas
+├── global.json                    # SDK 11.0.100 (rollForward: latestFeature)
 ├── src/
-│   ├── WhenMusicArise.Domain/         # Entidades, enums, value objects y contratos
-│   ├── WhenMusicArise.Application/    # Casos de uso, orquestadores y máquinas de estado
-│   ├── WhenMusicArise.Infrastructure/ # yt-dlp, ffmpeg, JSON, GitHub, auth y taggers
-│   └── WhenMusicArise.Presentation/   # Avalonia UI 11 + MVVM + composition root
+│   ├── WhenMusicArise.Domain/         # Entidades, enums y contratos
+│   ├── WhenMusicArise.Application/    # Servicios de aplicación y theming
+│   ├── WhenMusicArise.Infrastructure/ # Configuración, descargas, binarios, fuentes, auth y taggers
+│   └── WhenMusicArise.Presentation/   # Avalonia UI, Views, ViewModels y composition root
 └── tests/
     ├── WhenMusicArise.Domain.Tests/
     ├── WhenMusicArise.Application.Tests/
     └── WhenMusicArise.Infrastructure.Tests/
 ```
 
-### Regla de dependencias
-
-```text
-Presentation ──► Application ──► Domain
-      │               ▲
-      └──► Infrastructure ──────┘
-```
+Referencias entre proyectos según los `.csproj`:
 
 - `Domain` no referencia ningún otro proyecto.
-- `Application` solo referencia `Domain`.
-- `Infrastructure` implementa contratos de `Application`/`Domain`; nunca conoce `Presentation`.
-- `Presentation` es el *composition root* y es el único que registra infraestructura.
+- `Application` referencia solo `Domain`.
+- `Infrastructure` referencia `Application` y `Domain`.
+- `Presentation` referencia `Application`, `Domain` e `Infrastructure`, y registra los servicios
+  en `App.axaml.cs`.
 
-Las pruebas `LayerDependencyTests` de cada proyecto verifican estas reglas en tiempo de ejecución.
+## Uso y flujo principal
 
-## Requisitos
+- **Descargas**: `DownloadsView` aloja las variantes `DownloadsStandardView`,
+  `DownloadsBentoView` y `DownloadsCompactView`, todas enlazadas al mismo `DownloadsViewModel`.
+  Permite introducir una URL HTTP(S), elegir calidad (`Máxima`, `Equilibrada`, `Ligera`), formato
+  de salida (`MP3` u `Original`), formato de nombre (`Artista - Canción`,
+  `Artista - Canción - Álbum` o `Canción`), descargar, cancelar y ver progreso, errores y
+  archivos finales.
+- **Configuración**: `SettingsView` / `SettingsViewModel` agrupan rutas de descarga, estado del
+  motor, acceso y sesiones (anónimo, cookies del navegador o `cookies.txt`), etiquetador, saludo
+  e identidad, carpeta de configuración y restablecimiento.
+- Si no existe `settings.json` en la carpeta de configuración activa, la ventana principal abre
+  **Configuración** al iniciar y muestra un aviso de primer inicio.
 
-- [.NET SDK 11.0.100+](https://dotnet.microsoft.com/download) (el proyecto apunta a `net11.0`).
-- Windows, Linux o macOS para ejecutar la interfaz Avalonia.
-- **Binarios externos para descarga y conversión:**
-  - `yt-dlp`: se descarga y actualiza automáticamente desde la aplicación con verificación SHA-256.
-  - `ffmpeg`: necesario para convertir audio a MP3 y ajustar la calidad de codificación.
-  - [`deno`](https://deno.com/) *(runtime de JavaScript)*: dependencia requerida por `yt-dlp` para
-    ejecutar el código JavaScript del reproductor web de YouTube, resolver firmas/challenges
-    (`n-sig`) y extraer los formatos disponibles sin bloqueos HTTP 403 ni errores
-    `Unable to extract`.
+## Red, APIs públicas y credenciales
 
-`ffmpeg` y `deno` no se descargan de forma automática; la aplicación los detecta en la carpeta
-gestionada, junto al ejecutable o en el `PATH` del sistema y, si faltan, ofrece un acceso directo
-a su página oficial de descarga desde **Configuración > Estado del Motor**.
+La aplicación no usa claves API, tokens ni OAuth para sus consultas HTTP. Las peticiones HTTP se
+hacen con `HttpClient` en `GitHubReleaseClient`, `BinaryManager` (descarga de `SHA2-256SUMS` y
+del binario) y `SpotifyMetadataClient`; `yt-dlp` y las herramientas externas de etiquetado son
+procesos aparte. La autenticación por cookies (navegador o `cookies.txt`) se pasa a `yt-dlp`, no
+a estas consultas. La composition root crea un `HttpClient` de 10 minutos para el actualizador y
+otro de 15 segundos para Spotify.
 
-## Compilar, probar y ejecutar
+### GitHub Releases y actualización de `yt-dlp`
 
-```powershell
-# Restaurar y compilar
-dotnet restore WhenMusicArise.sln
-dotnet build WhenMusicArise.sln --configuration Release
+- `GitHubReleaseClient` consulta
+  `https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest` con `User-Agent: WhenMusicArise/1.0`
+  y `Accept: application/vnd.github+json`.
+- Si `manifest.json` contiene un `ETag`, envía `If-None-Match`; ante `304 Not Modified` no lee
+  ningún JSON y conserva el tag del último release conocido (`LatestReleaseTag`) para calcular si
+  hay actualización.
+- Un `403 Forbidden` se convierte en un `HttpRequestException` con el aviso de que GitHub podría
+  estar limitando las consultas. Al no haber credenciales ni token configurados, la aplicación
+  depende de los límites de tasa anónimos de GitHub y puede recibir HTTP 403.
+- **`BinaryManager.CheckForUpdatesAsync` se ejecuta automáticamente al iniciar**: al abrirse
+  `MainWindow`, `MainWindowViewModel.InitializeAsync` lanza
+  `CheckForUpdatesAsync(force: false)` en segundo plano. La comprobación respeta un intervalo
+  mínimo de 12 horas usando `LastCheckedAtUtc` de `manifest.json` y no bloquea ni muestra errores
+  de arranque. El botón **Buscar actualizaciones ahora** de Configuración llama con `force: true`.
+  Esta comprobación solo consulta versiones y muestra el resultado o un aviso; la descarga e
+  instalación solo ocurren cuando el usuario pulsa la acción de actualizar/instalar (`UpdateAsync`).
+- `BinaryManager.UpdateAsync` solo actúa sobre `yt-dlp`; para `ffmpeg` y `deno`, la UI abre la
+  página oficial devuelta por `GetOfficialDownloadPage`:
+  1. Consulta el último release de GitHub sin `ETag` y selecciona el asset según plataforma y
+     arquitectura: `yt-dlp.exe` en Windows; `yt-dlp_linux` (x64), `yt-dlp_linux_aarch64` (Arm64)
+     o `yt-dlp_linux_armv7l` (Arm) en Linux; `yt-dlp_macos` en macOS.
+  2. Exige que el release incluya el asset `SHA2-256SUMS`; si falta o no contiene un SHA-256
+     válido para el asset seleccionado, cancela la actualización sin tocar el binario actual.
+  3. Descarga el ejecutable a `yt-dlp.download.tmp` en la carpeta gestionada de binarios.
+  4. `BinaryIntegrityVerifier` calcula el SHA-256 y solo si coincide reemplaza atómicamente el
+     binario destino (y asigna permisos de ejecución en Linux/macOS). Si no coincide, elimina el
+     temporal y conserva el motor anterior.
+  5. Actualiza `manifest.json` con la versión instalada, la fecha de instalación, la última
+     consulta, el último tag conocido y el `ETag`.
 
-# Ejecutar todas las pruebas
-dotnet test WhenMusicArise.sln --configuration Release
+### Spotify
 
-# Abrir la aplicación de escritorio
-dotnet run --project src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj
-```
+- `SpotifyMetadataClient` consulta dos fuentes públicas sin autenticación:
+  1. `https://open.spotify.com/oembed?url=<url codificada>` para leer `title` y `author_name`.
+  2. La página HTML pública de la URL de Spotify recibida, de la que `SpotifyMetadataParser`
+     extrae título y artista desde metadatos Open Graph/Twitter, `<title>` o JSON-LD.
+- Ambas consultas se ejecutan en paralelo con `User-Agent: WhenMusicArise/1.0` y
+  `Accept-Language: es-ES,es;q=0.9,en;q=0.8`; si una falla, se conserva la información de la otra.
+  Se prefiere el título y el artista de la página sobre oEmbed y se descarta el artista literal
+  `Spotify`.
+- `SpotifyMetadataBridgeStrategy` solo acepta URLs HTTP(S) de `open.spotify.com`, `spotify.com`,
+  `play.spotify.com` o subdominios, con rutas de pista, álbum o playlist. No descarga audio de
+  Spotify ni elude DRM: construye una búsqueda de YouTube (`ytsearch1:<consulta>`; la UI la
+  describe como búsqueda en YouTube Music) para que `yt-dlp` busque contenido equivalente.
+- **Ninguna vista ni ViewModel invoca `SpotifyMetadataClient` directamente.** El flujo real es:
+  `DownloadsStandardView` / `DownloadsBentoView` / `DownloadsCompactView` → `DownloadsViewModel`
+  → `IDownloadEngine` (`YtDlpEngine.DownloadAsync`) → `IMediaSourceResolver.ResolveAsync` →
+  `SpotifyMetadataBridgeStrategy.ResolveAsync` → `SpotifyMetadataClient.GetMetadataAsync`.
+  `DownloadsViewModel.DetectedPlatform` y `SourceNotice` solo consultan `TryResolve(uri)` para
+  mostrar la plataforma y el aviso en la UI; no hacen peticiones HTTP.
+- Al depender de HTML y oEmbed públicos sin credenciales, cambios en la página o en el endpoint de
+  Spotify, bloqueos o respuestas no exitosas pueden impedir leer los metadatos y provocar el error
+  correspondiente en la descarga.
 
-### Publicación autocontenida
+## Etiquetadores (patrón Strategy)
 
-```powershell
-dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
-  --configuration Release --runtime win-x64 --self-contained true -o artifacts/win-x64
+Las estrategias implementan `IAudioTaggerStrategy` y están registradas en
+`WhenMusicArise.Infrastructure.DependencyInjection.ServiceCollectionExtensions`:
 
-dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
-  --configuration Release --runtime linux-x64 --self-contained true -o artifacts/linux-x64
-
-dotnet publish src/WhenMusicArise.Presentation/WhenMusicArise.Presentation.csproj `
-  --configuration Release --runtime osx-arm64 --self-contained true -o artifacts/osx-arm64
-```
-
-Los tres destinos se verifican en CI en cada cambio.
-
-Las compilaciones tratan las advertencias como errores (`TreatWarningsAsErrors`), por lo que
-`dotnet build` debe finalizar con **0 advertencias y 0 errores**. La suite suma **180 pruebas**
-(Domain 1, Application 27, Infrastructure 152) y debe quedar en verde en cada cambio.
-
-## Configuración persistente
-
-Los ajustes se guardan en `settings.json` dentro de la carpeta de configuración activa, resuelta
-con esta prioridad:
-
-1. Variable de entorno `WMA_CONFIG_DIR`.
-2. Archivo puntero `config_dir.txt` dentro de la carpeta estándar.
-3. Carpeta estándar del sistema:
-  - Windows: `%APPDATA%\WhenMusicArise`.
-  - Linux y macOS: `~/.config/when-music-arise`.
-
-Si el archivo no existe o contiene JSON malformado, la aplicación arranca con valores por defecto
-(carpeta de Música del sistema) sin mostrar errores crudos. En el primer inicio se abre
-automáticamente **Configuración** para revisar las rutas; al guardar con una carpeta distinta, los
-ajustes se escriben en la nueva ubicación y el puntero queda actualizado. El restablecimiento de
-fábrica solicita confirmación, elimina el JSON y el puntero, y vuelve a los valores originales.
-El archivo también conserva el formato de nombrado, la calidad y el formato de audio preferidos, y
-la configuración de acceso (modo, navegador y ruta de `cookies.txt`). La apariencia se guarda por
-separado en `theme.json` dentro de la misma carpeta activa.
-
-## Apariencia, temas WCAG y layouts
-
-La vista **Apariencia** permite elegir los presets **Claro**, **Oscuro (Dracula)**, **Punk**,
-**Tecno** y **Kawaii**, o editar los seis tokens de color, la familia tipográfica, el radio de las
-esquinas, el efecto cristal y el saludo de bienvenida con vista previa inmediata.
-
-- Los tokens se aplican en caliente con `DynamicResource` desde `ThemeApplicatorService`; no es
-  necesario reiniciar la aplicación.
-- `WcagContrastService` calcula la luminancia relativa y el ratio de contraste WCAG 2.1. Si el texto
-  principal y el fondo quedan por debajo de `4.5:1` (AA), la vista avisa y ofrece **Corregir
-  contraste automáticamente**, que elige el blanco o negro más legible.
-- El color del texto de los botones se calcula automáticamente sobre el color principal.
-- Con el efecto cristal activo se solicita `AcrylicBlur`/`Mica` mediante `TransparencyLevelHint`; si
-  la plataforma no lo soporta, se usa un fondo sólido como respaldo.
-- El layout de Descargas puede ser **Estándar**, **Bento Grid** o **Reproductor compacto**. Las tres
-  vistas comparten el mismo `DownloadsViewModel`: solo cambia la estructura visual, nunca la lógica
-  de descarga.
-
-## Etiquetadores externos y Strategy
-
-**Configuración > Etiquetador** permite elegir entre MusicBrainz Picard, Mp3tag, Kid3 y el
-etiquetador básico integrado, indicar la ruta del ejecutable y activar la apertura automática al
-completar cada descarga. Todas las herramientas implementan `IAudioTaggerStrategy`; el resolver
-selecciona la configurada, infiere la herramienta por el nombre del ejecutable y, si la ruta no
-existe, usa el etiquetador integrado como respaldo seguro.
-
-El etiquetador integrado usa **TagLibSharp** para completar Artista, Título y Álbum a partir de los
-metadatos existentes y del nombre del archivo, sin depender de programas externos. La barra superior
-también abre la estrategia resuelta sobre la carpeta de descargas.
-
-## Auto-actualización del motor y binarios
-
-La aplicación mantiene sus propios ejecutables en una carpeta de usuario, nunca en `Program Files`
-ni en `/usr/bin`:
-
-- Windows: `%LOCALAPPDATA%\WhenMusicArise\bin`
-- Linux y macOS: `~/.local/share/WhenMusicArise/bin`
-
-El arranque consulta GitHub Releases en segundo plano, sin bloquear la ventana principal, y respeta
-un intervalo mínimo de 12 horas. La consulta envía `If-None-Match` con el `ETag` guardado para
-aprovechar las respuestas `304 Not Modified`. El archivo `manifest.json` de esa carpeta conserva la
-versión instalada, la fecha de la última consulta, el último release conocido y el `ETag`.
-
-Al actualizar `yt-dlp`:
-
-1. Se descarga el asset correspondiente a la plataforma (`yt-dlp.exe`, `yt-dlp_linux` o
-   `yt-dlp_macos`) junto con `SHA2-256SUMS`.
-2. El binario se guarda como `yt-dlp.download.tmp`.
-3. Se calcula su SHA-256 y se compara con el hash publicado. Si no coincide, el temporal se elimina
-   y el motor actual queda intacto.
-4. Solo si el hash es válido se reemplaza el ejecutable de forma atómica y, en Linux/macOS, se le
-   asignan permisos de ejecución.
-
-Si hay una versión nueva o falta el motor, la ventana principal muestra un aviso con la advertencia
-de que YouTube puede devolver error 403 y un botón para actualizar o instalar en ese momento.
-
-### Dependencias externas (`ffmpeg` y `deno`)
-
-**Configuración > Estado del Motor** diagnostica la versión actual y el estado
-(`Instalado` / `No detectado`) de `yt-dlp`, `ffmpeg` y `deno`, permite forzar una comprobación
-manual y muestra el botón **Abrir descarga** hacia las páginas oficiales cuando faltan `ffmpeg` o
-`deno` (`https://deno.com/`).
-
-- **Rutas de búsqueda (`BinaryManager`):** la aplicación busca `ffmpeg` y `deno` en este orden:
-  1. La carpeta gestionada de binarios (`%LOCALAPPDATA%\WhenMusicArise\bin` en Windows o
-     `~/.local/share/WhenMusicArise/bin` en Linux/macOS).
-  2. El directorio junto al ejecutable de la aplicación.
-  3. La variable de entorno `PATH` del sistema.
-- **Por qué es necesario `deno`:** `WhenMusicArise` no ejecuta `deno` directamente ni pasa su ruta
-  por argumentos a `yt-dlp`. Es `yt-dlp` quien lo busca por su cuenta como runtime de JavaScript
-  para evaluar los scripts del reproductor web de YouTube y resolver desafíos de firma (`n-sig`) y
-  extracción de formatos. Sin un runtime JS disponible, las descargas desde YouTube pueden fallar
-  con errores HTTP 403 o `Unable to extract`.
-
-## Recomendaciones para el Nombrado Automático
-
-La vista de **Descargas** permite elegir cómo se nombrarán los archivos terminados:
-
-| Formato | Resultado | Cuándo usarlo |
+| Estrategia | `Id` | Comportamiento |
 | :--- | :--- | :--- |
-| **Artista - Canción** | `Artista - Canción.mp3` | Recomendado para la mayoría de descargas. |
-| **Artista - Canción - Álbum** | `Artista - Canción - Álbum.mp3` o `Artista - Canción.mp3` | Añade el álbum solo cuando `yt-dlp` lo detecta. |
-| **Canción** | `Canción.mp3` | Colecciones simples; si el nombre se repite se añade `(1)`, `(2)`, etc. |
+| `BuiltInBasicTaggerStrategy` | `built-in` | Siempre disponible; usa `TagLibSharp` para completar Artista, Título y Álbum en archivos de audio locales sin ejecutable externo. |
+| `MusicBrainzPicardStrategy` | `musicbrainz-picard` | Lanza el ejecutable configurado con los archivos completados que existan o, si no hay, con la carpeta de descarga. |
+| `Mp3tagStrategy` | `mp3tag` | Lanza el ejecutable configurado con `/fp:<carpeta de descarga>`. |
+| `Kid3Strategy` | `kid3` | Lanza el ejecutable configurado con los archivos completados existentes o, si no hay, con la carpeta de descarga. |
 
-Los *Art Tracks* oficiales de YouTube Music (los que muestran `Provided to YouTube by...`) suelen
-incluir `artist`, `track` y `album` en sus metadatos, por lo que producen el resultado más completo.
-Para subidas de artistas y resubidas de terceros, el motor limpia el título, elimina sufijos como
-`// [subtitulado español]` o `(Official Video)` y extrae `Artista - Canción` cuando esos campos no
-vienen estructurados.
+Selección y limitaciones vigentes en el código:
 
-## Fuentes compatibles y acceso a contenido restringido
+- `TaggerStrategyResolver.Resolve` usa la estrategia configurada si su `IsAvailable(path)` es
+  verdadero. Si no, intenta inferir la herramienta por el nombre del ejecutable (subcadenas
+  `picard`, `mp3tag` o `kid3`) y, si tampoco está disponible, devuelve la estrategia
+  `built-in`. **El resolver no emite aviso, log ni excepción al caer al etiquetador integrado.**
+  Como matiz de UI, `SettingsViewModel.TaggerAvailabilityHint` sí muestra en Configuración que se
+  usará una alternativa segura cuando el ejecutable configurado no se encuentra.
+- `TaggerLaunchSupport.ExecutableExists` comprueba
+  `File.Exists(Path.GetFullPath(configuredPath.Trim()))` y captura rutas inválidas. No busca
+  ejecutables en `PATH`: un nombre suelto se resuelve como ruta relativa al directorio de trabajo
+  actual, por lo que en la práctica se debe indicar una ruta completa al archivo existente; un
+  nombre como `picard.exe` no se encuentra solo por estar en `PATH`.
+- Antes de lanzar una estrategia externa se exige que la carpeta de destino exista
+  (`TaggerLaunchSupport.GetTargetDirectory`). Los archivos completados que no existan se omiten;
+  si no queda ninguno, se pasa la carpeta de descarga (salvo en Mp3tag, que siempre usa `/fp:`).
+- `BuiltInBasicTaggerStrategy` usa los archivos completados con extensión de audio reconocida; si
+  no obtiene ninguno válido de la lista, enumera solo el nivel superior de la carpeta de destino.
+  Completa campos vacíos (y sustituye el título si coincide con el nombre base del archivo) sin
+  sobrescribir otros metadatos existentes, y obtiene los valores del nombre base:
+  - `parts = baseName.Split(" - ", RemoveEmptyEntries | TrimEntries)`.
+  - Con al menos dos partes: `Artist = parts[0]` y `Title = parts[1]`.
+  - Con tres o más partes: `Album = string.Join(" - ", parts.Skip(2))`.
+  - Por tanto, un título que contenga `" - "` se corta en la segunda parte y el resto se asigna
+    a **Álbum**.
+- Si el etiquetado automático está activado y falla, `DownloadsViewModel` añade el error al
+  mensaje de estado sin convertir una descarga correcta en fallida. La barra superior también
+  ofrece abrir la estrategia resuelta sobre la carpeta de descargas; si no hay carpeta
+  configurada, lleva a Configuración con un aviso.
 
-La vista de **Descargas** detecta la plataforma a partir del enlace pegado y aplica la estrategia
-correspondiente sin configuración adicional:
+## Resolución de binarios y estado del motor
 
-| Fuente | Comportamiento |
-| :--- | :--- |
-| **YouTube / YouTube Music** | Vídeos individuales y playlists mediante el extractor nativo de `yt-dlp`. |
-| **SoundCloud** | Pistas y sets, con selectores de calidad ajustados a los bitrates de la plataforma. |
-| **Bandcamp / Archive.org / Jamendo** | Audio libre mediante los extractores nativos de `yt-dlp`. |
-| **Spotify** | Solo se leen metadatos públicos (página/oEmbed); la pista se busca como `ytsearch1:<Artista> - <Título>` en YouTube Music. En álbumes y playlists la búsqueda es por nombre y el resultado es una aproximación. La app nunca descarga audio de Spotify ni elude su DRM, y muestra un aviso explícito en la UI. |
-| **Otras URLs HTTP(S)** | Estrategia genérica de último recurso para cualquier sitio compatible con `yt-dlp`. |
+`BinaryPathResolver` resuelve los ejecutables (`yt-dlp`, `ffmpeg` y `deno`) en este orden (se
+muestra el caso de `yt-dlp`):
 
-En todas las fuentes se puede elegir **Máxima / Equilibrada / Ligera** y **MP3 / Original**. La
-opción **Original** conserva el contenedor nativo (Opus, M4A, etc.) sin recodificar; **MP3**
-convierte con `ffmpeg` y ajusta la calidad de codificación.
+1. **Carpeta gestionada de la aplicación:**
+   - Windows: `%LOCALAPPDATA%\WhenMusicArise\bin` (vía
+     `Environment.SpecialFolder.LocalApplicationData`, con alternativa
+     `%USERPROFILE%\AppData\Local\WhenMusicArise\bin`).
+   - Linux y macOS: `~/.local/share/WhenMusicArise/bin`.
+   El nombre es `yt-dlp.exe` en Windows y `yt-dlp` en el resto.
+2. **Junto al ejecutable de la aplicación:** `AppContext.BaseDirectory/<nombre>`.
+3. **Subcarpeta `bin/` junto al ejecutable:** `AppContext.BaseDirectory/bin/<nombre>`.
+4. **`PATH` del sistema**, recorriendo sus directorios.
 
-### Autenticación (contenido +18, privado o bloqueos 403)
+Si no encuentra ninguno, `ResolveExecutionPath` devuelve el nombre simple del ejecutable
+(`yt-dlp.exe` o `yt-dlp`). `YtDlpEngine` resuelve `yt-dlp` en cada descarga mediante
+`IBinaryManager.GetExecutablePath`, de modo que una actualización surte efecto en la siguiente
+descarga sin reiniciar.
 
-**Configuración > Acceso y Sesiones** ofrece tres modos:
+`manifest.json` se guarda en la carpeta gestionada de binarios (no en la carpeta de
+configuración) y conserva la versión instalada de `yt-dlp`, las fechas de instalación y última
+consulta, el último release conocido y el `ETag`. El estado del motor muestra versión y ruta
+detectadas para `yt-dlp`, `ffmpeg` y `deno`; solo `yt-dlp` tiene actualización/instalación
+asistida desde la app.
 
-1. **Anónimo** (predeterminado): no envía cookies.
-2. **Cookies del navegador**: usa `--cookies-from-browser`. **Firefox** es la opción recomendada en
-   Windows porque evita los bloqueos de *App-Bound Encryption* de Chromium. Antes de descargar con
-   Chrome, Edge o Brave, la app comprueba con `Process.GetProcessesByName` que el navegador esté
-   completamente cerrado (incluidos sus procesos en segundo plano) y, si no lo está, detiene el
-   arranque con instrucciones para cerrarlo o cambiar a Firefox.
-3. **Archivo `cookies.txt`**: usa `--cookies <ruta>`. Se recomienda exportar las cookies desde una
-   ventana de incógnito con una cuenta secundaria para reducir la rotación de sesión.
+## Configuración y estado
 
-Los fallos de `yt-dlp` se clasifican como **restricción de edad (+18)**, **bloqueo de bot/firma
-(HTTP 403)**, **contenido privado o de miembros**, **restricción geográfica** o **contenido no
-disponible**. Los errores que requieren sesión muestran una explicación en español y un botón para
-abrir directamente la configuración de acceso.
+La carpeta de configuración activa se resuelve en este orden
+(`SystemConfigPathResolver`):
 
-## Convenciones obligatorias
+1. Variable de entorno `WMA_CONFIG_DIR`, si no está vacía.
+2. Contenido del archivo puntero `config_dir.txt`, ubicado en la carpeta predeterminada.
+3. Carpeta predeterminada del sistema:
+   - Windows: `%APPDATA%\WhenMusicArise` (se obtiene con
+     `Environment.SpecialFolder.ApplicationData` y `WhenMusicArise`; si no está disponible,
+     `<perfil>\AppData\Roaming\WhenMusicArise`).
+   - Linux y macOS: `~/.config/when-music-arise`.
 
-1. **MVVM exclusivo** con `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).
-2. **Compiled Bindings** en todas las vistas: `x:DataType` es obligatorio y está forzado por
-   `AvaloniaUseCompiledBindingsByDefault`.
-3. **Asincronía** en todo I/O, propagando `CancellationToken`; los estados observables se actualizan
-   en `Dispatcher.UIThread` cuando provienen de hilos secundarios.
-4. **Rutas multiplataforma** con `Environment.SpecialFolder` y `Path.Combine`; nunca separadores `\`
-   hardcodeados.
-5. **Pruebas xUnit** para cada fase antes de avanzar; las capas se validan con pruebas de arquitectura.
+La carpeta activa se crea si no existe y las rutas admiten `~` como perfil del usuario. Si una
+redirección personalizada no se puede crear por permisos o E/S, se usa la carpeta predeterminada
+como respaldo. Al guardar el campo con una ruta no vacía se escribe `config_dir.txt` (UTF-8 sin
+BOM) en la carpeta predeterminada; con el campo vacío se elimina el puntero. El botón de la UI
+para usar la carpeta predeterminada rellena el campo con esa ruta, de modo que guardar escribe el
+puntero hacia ella. `WMA_CONFIG_DIR` mantiene prioridad incluso después de restablecer el puntero.
 
-## Integración continua
+Archivos de estado:
 
-`.github/workflows/ci.yml` compila y ejecuta las pruebas en Windows, Linux y macOS para cada push
-a `main` y cada *pull request*.
+- **`settings.json`**: archivo exacto de `JsonSettingsRepository` en la carpeta de configuración
+  activa. Se escribe de forma atómica mediante `settings.json.tmp` -> `settings.json`. Si falta o
+  está corrupto, se cargan valores por defecto (carpeta de Música del sistema, formato
+  `ArtistAndTrack`, calidad `Maximum`, salida `Mp3`, etiquetado automático desactivado, saludo
+  visible, acceso anónimo). Guarda rutas de descarga y etiquetador, estrategia seleccionada,
+  calidad/formato/nombrado preferidos, identidad/saludo y configuración de acceso.
+- **`theme.json`**: archivo de `JsonThemeRepository` en la misma carpeta activa, escrito de forma
+  atómica mediante `theme.json.tmp`.
+- **`config_dir.txt`**: puntero de carpeta de configuración en la carpeta predeterminada, no en
+  la activa.
+- **`manifest.json`**: estado del actualizador de binarios en la carpeta gestionada de binarios.
 
-## Documentación
+El restablecimiento de fábrica de Configuración elimina `settings.json` y `settings.json.tmp`
+(primero en la carpeta activa y después tras quitar el puntero), borra `config_dir.txt` y no
+elimina `theme.json`. Si `WMA_CONFIG_DIR` está definida, la carpeta activa sigue siendo la de la
+variable de entorno.
 
-| Documento | Contenido |
-| :--- | :--- |
-| [`Fases/00_arquitectura_maestra_y_hoja_de_ruta.md`](Fases/00_arquitectura_maestra_y_hoja_de_ruta.md) | Arquitectura, reglas y hoja de ruta |
-| [`Fases/fase_1_core_persistencia_y_primer_inicio.md`](Fases/fase_1_core_persistencia_y_primer_inicio.md) | Dominio, configuración y primer inicio |
-| [`Fases/fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md`](Fases/fase_2_motor_de_descarga_staging_y_cancelaci_n_at_mica.md) | Descarga, staging y cancelación |
-| [`Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md`](Fases/fase_3_estrategias_de_fuentes_y_autenticaci_n.md) | Fuentes múltiples y autenticación |
-| [`Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md`](Fases/fase_4_auto_actualizador_de_binarios_con_verificaci_n_sha_256.md) | Auto-actualizador seguro |
-| [`Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md`](Fases/fase_5_temas_wcag_layouts_y_strategy_para_etiquetadores.md) | Temas, layouts y etiquetadores |
-| [`Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md`](Fases/fase_6_purga_de_python_y_cierre_de_migraci_n.md) | Purga del código heredado y cierre de la migración |
+### Convivencia con la rama `main` (Python)
+
+- La rama `main` usa las mismas rutas predeterminadas, la misma variable `WMA_CONFIG_DIR` y el
+  mismo puntero `config_dir.txt` en la carpeta predeterminada. Cambiar la carpeta activa o el
+  puntero desde una rama afecta a la resolución de la otra.
+- `main` guarda sus datos en `traveller.json` y `artist.json`; esta rama usa `settings.json` y
+  `theme.json` (además de `manifest.json` en la carpeta de binarios). Son nombres de archivo
+  distintos: **`settings.json` no colisiona con `traveller.json` ni con `artist.json`**, y
+  `theme.json` tampoco sobrescribe `artist.json`, por lo que ambos conjuntos pueden coexistir en
+  la misma carpeta de configuración. La única coordinación compartida es la selección de la
+  carpeta mediante `WMA_CONFIG_DIR` / `config_dir.txt`.
+
+## `.gitignore` de esta rama
+
+El `.gitignore` actual de `implementacioC#` ignora, entre otros:
+
+- **Configuración y estado local:** `settings.json`, `settings.json.tmp`, `config_dir.txt`,
+  `theme.json`, `manifest.json`.
+- **Credenciales y secretos:** `*cookies*.txt`, `*.cookies`, `.env`, `.env.*` (salvo
+  `.env.example`, exceptuado con `!.env.example`), `secrets.json`, `appsettings.Development.json`,
+  `appsettings.*.local.json`, `*.pem`, `*.key`, `*.pfx`, `*.p12`.
+- **Staging, descargas y binarios locales:** `.wma_staging/`, `*.part`, `*.ytdl`, `*.temp`,
+  `*.tmp`, `yt-dlp*`, `ffmpeg*`, `ffprobe*`, `deno*`, `SHA2-256SUMS`.
+- **Logs y salidas de herramientas:** `*.log`, `graphify-out/`, `repomix-output.*`.
+- **Salidas .NET/Avalonia:** `**/bin/`, `**/obj/`, `**/TestResults/`, `coverage*.xml`,
+  `coverage*.json`, `*.nupkg`, `artifacts/`.
+- **IDEs y sistema operativo:** `.vs/`, `.vscode/`, `.idea/`, `*.user`, `*.suo`,
+  `*.userosscache`, `*.sln.docstates`, `.DS_Store`, `Thumbs.db`, `Desktop.ini`.
+
+Por tanto, las carpetas de compilación `bin/` y `obj/`, las publicaciones en `artifacts/` y los
+binarios externos locales no se suben al repositorio.
+
+## Documentación adicional
+
+Las notas de arquitectura y fases del proyecto están en la carpeta [`Fases/`](Fases/), y las
+convenciones y guías de apoyo en [`skills/`](skills/).
