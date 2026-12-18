@@ -4,6 +4,7 @@
         x:Class="WhenMusicArise.Presentation.Views.ConfirmationDialog"
         x:DataType="vm:ConfirmationDialogViewModel"
         Title="{Binding Title}"
+        Icon="avares://WhenMusicArise/Assets/logo.ico"
         Width="480"
         SizeToContent="Height"
         CanResize="False"

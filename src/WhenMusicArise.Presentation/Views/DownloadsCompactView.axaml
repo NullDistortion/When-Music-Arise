@@ -63,57 +63,46 @@
 
           <Expander Header="Ajustes de descarga">
             <StackPanel Spacing="12" Margin="0,8,0,0">
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="6">
-                  <TextBlock FontWeight="SemiBold" Text="Calidad" />
-                  <ComboBox ItemsSource="{Binding QualityOptions}"
-                            SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
-                            HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:QualityOption">
-                        <TextBlock Text="{Binding Label}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Calidad" />
+                <ListBox Classes="option-cards"
+                         ItemsSource="{Binding QualityOptions}"
+                         SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
+                         ItemTemplate="{StaticResource QualityOptionCardTemplate}"
+                         ItemsPanel="{StaticResource OptionCardsPanel}"
+                         ItemContainerTheme="{StaticResource OptionCardTheme}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+              </StackPanel>
 
-                <StackPanel Grid.Column="1" Spacing="6">
-                  <TextBlock FontWeight="SemiBold" Text="Formato" />
-                  <ComboBox ItemsSource="{Binding OutputFormatOptions}"
-                            SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
-                            HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:OutputFormatOption">
-                        <TextBlock Text="{Binding Label}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-              </Grid>
+              <StackPanel Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="Formato" />
+                <ListBox Classes="option-cards"
+                         ItemsSource="{Binding OutputFormatOptions}"
+                         SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
+                         ItemTemplate="{StaticResource OutputFormatOptionCardTemplate}"
+                         ItemsPanel="{StaticResource OptionCardsPanel}"
+                         ItemContainerTheme="{StaticResource OptionCardTheme}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+              </StackPanel>
 
               <StackPanel Spacing="6">
                 <TextBlock FontWeight="SemiBold" Text="Nombre del archivo" />
-                <ComboBox ItemsSource="{Binding NamingFormatOptions}"
-                          SelectedItem="{Binding SelectedNamingFormatOption, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:NamingFormatOption">
-                      <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Label}" />
-                        <TextBlock Classes="muted"
-                                   FontSize="11"
-                                   Text="{Binding Description}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+                <ListBox Classes="option-cards"
+                         ItemsSource="{Binding NamingFormatOptions}"
+                         SelectedItem="{Binding SelectedNamingFormatOption, Mode=TwoWay}"
+                         ItemTemplate="{StaticResource NamingFormatOptionCardTemplate}"
+                         ItemsPanel="{StaticResource OptionCardsPanel}"
+                         ItemContainerTheme="{StaticResource OptionCardTheme}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                <TextBlock Classes="muted"
+                           FontSize="12"
+                           IsVisible="{Binding IsTrackOnlySelected}"
+                           Text="Con «Canción», los títulos repetidos se guardan con sufijo (1), (2)…"
+                           TextWrapping="Wrap" />
               </StackPanel>
-
-              <TextBlock Classes="muted"
-                         FontSize="12"
-                         IsVisible="{Binding IsTrackOnlySelected}"
-                         Text="Con «Canción», los títulos repetidos se guardan con sufijo (1), (2)…"
-                         TextWrapping="Wrap" />
             </StackPanel>
           </Expander>
 

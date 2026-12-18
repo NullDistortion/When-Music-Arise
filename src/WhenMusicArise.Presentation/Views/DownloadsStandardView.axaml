@@ -16,7 +16,7 @@
       </StackPanel>
 
       <Border Classes="card">
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="14">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
                      Text="Nueva descarga" />
@@ -42,74 +42,6 @@
                        Text="{Binding SourceNotice}"
                        TextWrapping="Wrap" />
           </Border>
-
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-            <StackPanel Grid.Column="0" Spacing="6">
-              <TextBlock FontWeight="SemiBold"
-                         Text="Calidad de audio" />
-              <ComboBox ItemsSource="{Binding QualityOptions}"
-                        SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:QualityOption">
-                    <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Label}" />
-                      <TextBlock Classes="muted"
-                                 FontSize="11"
-                                 Text="{Binding Description}" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" Spacing="6">
-              <TextBlock FontWeight="SemiBold"
-                         Text="Formato de salida" />
-              <ComboBox ItemsSource="{Binding OutputFormatOptions}"
-                        SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:OutputFormatOption">
-                    <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Label}" />
-                      <TextBlock Classes="muted"
-                                 FontSize="11"
-                                 Text="{Binding Description}" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-          </Grid>
-
-          <StackPanel Spacing="6">
-            <TextBlock FontWeight="SemiBold"
-                       Text="Formato del nombre" />
-            <ComboBox ItemsSource="{Binding NamingFormatOptions}"
-                      SelectedItem="{Binding SelectedNamingFormatOption, Mode=TwoWay}"
-                      HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:NamingFormatOption">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Classes="muted"
-                               FontSize="11"
-                               Text="{Binding Description}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Border Background="#3A331E"
-                    CornerRadius="8"
-                    Padding="12,8"
-                    IsVisible="{Binding IsTrackOnlySelected}">
-              <TextBlock Foreground="#F0D58C"
-                         FontSize="12"
-                         Text="Con «Canción», dos audios con el mismo título se guardarán como «Canción.mp3» y «Canción (1).mp3». Para distinguir artistas, usa «Artista - Canción»."
-                         TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Classes="primary"
@@ -163,6 +95,56 @@
                                    TextWrapping="Wrap" />
             </StackPanel>
           </Border>
+
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Calidad de audio" />
+              <ListBox Classes="option-cards"
+                       ItemsSource="{Binding QualityOptions}"
+                       SelectedItem="{Binding SelectedQualityOption, Mode=TwoWay}"
+                       ItemTemplate="{StaticResource QualityOptionCardTemplate}"
+                       ItemsPanel="{StaticResource OptionCardsPanel}"
+                       ItemContainerTheme="{StaticResource OptionCardTheme}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Formato de salida" />
+              <ListBox Classes="option-cards"
+                       ItemsSource="{Binding OutputFormatOptions}"
+                       SelectedItem="{Binding SelectedOutputFormatOption, Mode=TwoWay}"
+                       ItemTemplate="{StaticResource OutputFormatOptionCardTemplate}"
+                       ItemsPanel="{StaticResource OptionCardsPanel}"
+                       ItemContainerTheme="{StaticResource OptionCardTheme}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock FontWeight="SemiBold"
+                         Text="Formato del nombre" />
+              <ListBox Classes="option-cards"
+                       ItemsSource="{Binding NamingFormatOptions}"
+                       SelectedItem="{Binding SelectedNamingFormatOption, Mode=TwoWay}"
+                       ItemTemplate="{StaticResource NamingFormatOptionCardTemplate}"
+                       ItemsPanel="{StaticResource OptionCardsPanel}"
+                       ItemContainerTheme="{StaticResource OptionCardTheme}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+              <Border Background="#3A331E"
+                      CornerRadius="8"
+                      Padding="12,8"
+                      IsVisible="{Binding IsTrackOnlySelected}">
+                <TextBlock Foreground="#F0D58C"
+                           FontSize="12"
+                           Text="Con «Canción», dos audios con el mismo título se guardarán como «Canción.mp3» y «Canción (1).mp3». Para distinguir artistas, usa «Artista - Canción»."
+                           TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
       </Border>
 

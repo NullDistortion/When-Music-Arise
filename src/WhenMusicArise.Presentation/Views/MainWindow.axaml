@@ -7,6 +7,7 @@
         x:Class="WhenMusicArise.Presentation.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="When Music Arise"
+        Icon="avares://WhenMusicArise/Assets/logo.ico"
         Width="1080"
         Height="720"
         MinWidth="820"
@@ -14,7 +15,7 @@
         Background="{DynamicResource WmaWindowBackgroundBrush}"
         WindowStartupLocation="CenterScreen">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,*">
 
     <Border Grid.Row="0"
             Padding="20,12"
@@ -91,14 +92,6 @@
     </Border>
 
     <ContentControl Grid.Row="2" Content="{Binding CurrentViewModel}" />
-
-    <Border Grid.Row="3"
-            Padding="20,8"
-            Background="{DynamicResource WmaSurfaceBackgroundBrush}">
-      <TextBlock Classes="muted"
-                 FontSize="12"
-                 Text="Fase 5 — Temas WCAG, layouts intercambiables y etiquetadores Strategy" />
-    </Border>
 
   </Grid>
 

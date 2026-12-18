@@ -29,6 +29,132 @@
     <SolidColorBrush x:Key="WmaSecondaryTextBrush" Color="#B8B8C8" />
     <CornerRadius x:Key="WmaCornerRadius">12</CornerRadius>
     <FontFamily x:Key="WmaFontFamily">Inter</FontFamily>
+
+    <!-- Selectores de tarjeta compartidos por los tres layouts de Descargas. -->
+    <DataTemplate x:Key="QualityOptionCardTemplate" x:DataType="vm:QualityOption">
+      <StackPanel Spacing="2">
+        <TextBlock FontWeight="SemiBold"
+                   Foreground="{DynamicResource WmaPrimaryTextBrush}"
+                   Text="{Binding Label}"
+                   TextWrapping="Wrap" />
+        <TextBlock FontSize="11"
+                   Foreground="{DynamicResource WmaSecondaryTextBrush}"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="OutputFormatOptionCardTemplate" x:DataType="vm:OutputFormatOption">
+      <StackPanel Spacing="2">
+        <TextBlock FontWeight="SemiBold"
+                   Foreground="{DynamicResource WmaPrimaryTextBrush}"
+                   Text="{Binding Label}"
+                   TextWrapping="Wrap" />
+        <TextBlock FontSize="11"
+                   Foreground="{DynamicResource WmaSecondaryTextBrush}"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="NamingFormatOptionCardTemplate" x:DataType="vm:NamingFormatOption">
+      <StackPanel Spacing="2">
+        <TextBlock FontWeight="SemiBold"
+                   Foreground="{DynamicResource WmaPrimaryTextBrush}"
+                   Text="{Binding Label}"
+                   TextWrapping="Wrap" />
+        <TextBlock FontSize="11"
+                   Foreground="{DynamicResource WmaSecondaryTextBrush}"
+                   Text="{Binding Description}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="OptionCardsPanel">
+      <WrapPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+
+    <ControlTheme x:Key="OptionCardTheme" TargetType="ListBoxItem">
+      <Setter Property="Width" Value="210" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Margin="0,0,8,8"
+                  Background="{DynamicResource WmaWindowBackgroundBrush}"
+                  CornerRadius="{DynamicResource WmaCornerRadius}"
+                  ClipToBounds="True">
+            <Grid>
+              <Border Name="PART_HoverOverlay"
+                      Background="{DynamicResource WmaPrimaryButtonBrush}"
+                      IsHitTestVisible="False" />
+              <Border Name="PART_SelectionOverlay"
+                      Background="{DynamicResource WmaPrimaryButtonBrush}"
+                      IsHitTestVisible="False" />
+              <Border Name="PART_NormalBorder"
+                      BorderBrush="{DynamicResource WmaSecondaryTextBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource WmaCornerRadius}"
+                      IsHitTestVisible="False" />
+              <Border Name="PART_SelectionBorder"
+                      BorderBrush="{DynamicResource WmaPrimaryTextBrush}"
+                      BorderThickness="2"
+                      CornerRadius="{DynamicResource WmaCornerRadius}"
+                      IsHitTestVisible="False" />
+              <Border Name="PART_FocusRing"
+                      BorderBrush="{DynamicResource WmaPrimaryTextBrush}"
+                      BorderThickness="2"
+                      CornerRadius="{DynamicResource WmaCornerRadius}"
+                      IsHitTestVisible="False" />
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+
+      <Style Selector="^ /template/ Border#PART_HoverOverlay">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_SelectionOverlay">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_NormalBorder">
+        <Setter Property="Opacity" Value="0.75" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_SelectionBorder">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_FocusRing">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+
+      <Style Selector="^:pointerover /template/ Border#PART_HoverOverlay">
+        <Setter Property="Opacity" Value="0.08" />
+      </Style>
+      <Style Selector="^:pointerover /template/ Border#PART_NormalBorder">
+        <Setter Property="Opacity" Value="1" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#PART_SelectionOverlay">
+        <Setter Property="Opacity" Value="0.12" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#PART_SelectionBorder">
+        <Setter Property="Opacity" Value="1" />
+      </Style>
+      <Style Selector="^:selected:pointerover /template/ Border#PART_HoverOverlay">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Border#PART_FocusRing">
+        <Setter Property="Opacity" Value="1" />
+      </Style>
+    </ControlTheme>
   </Application.Resources>
 
   <Application.Styles>
@@ -92,6 +218,14 @@
 
     <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#C74A3C" />
+    </Style>
+
+    <Style Selector="ListBox.option-cards">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="SelectionMode" Value="Single" />
     </Style>
   </Application.Styles>
 
